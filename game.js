@@ -577,14 +577,16 @@ function bar(x, y, w, h, v, dv, c0, c1) {
 }
 function drawHUD() {
   const hg = ctx.createLinearGradient(0, 0, 0, 170); hg.addColorStop(0, 'rgba(8,4,10,.55)'); hg.addColorStop(1, 'rgba(8,4,10,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 170);
+  const xL = G.sT > 20 ? Math.max(110, G.sL || 0) : (G.sL || 0), xR = G.sT > 20 ? 330 + (G.sR || 0) : (G.sR || 0); ctx.save(); ctx.translate(xL, 0);
   ctx.save(); ctx.translate(44, 40); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#12202c'; ctx.fillRect(-13, -13, 26, 26); ctx.strokeStyle = '#46ecd6'; ctx.lineWidth = 2; ctx.shadowColor = '#46ecd6'; ctx.shadowBlur = 10; ctx.strokeRect(-13, -13, 26, 26); ctx.fillStyle = '#46ecd6'; ctx.fillRect(-5, -5, 10, 10); ctx.restore();
   txt('' + P.anima, 70, 41, 20, '#f4ecd8', 'left', FT, 700, 'rgba(10,6,14,.8)');
   bar(40, 66, 300 * P.max / 200, 16, P.hp / P.max, P.dhp / P.max, '#19c8c0', '#7ff7e6'); txt(`${Math.ceil(P.hp)}/${P.max}`, 48, 75, 12, '#06282a', 'left', FT, 900);
   bar(40, 92, 220, 7, P.fury / 100, 0, '#e89a2a', '#ffe27a');
   for (let i = 0; i < P.potMax; i++) { const x = 52 + i * 30, y = 124, on = i < P.pot; ctx.fillStyle = on ? '#7dffb0' : 'rgba(255,255,255,.15)'; ctx.strokeStyle = 'rgba(10,6,14,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 4, y - 14); ctx.lineTo(x + 4, y - 14); ctx.lineTo(x + 4, y - 7); ctx.quadraticCurveTo(x + 12, y - 2, x + 10, y + 7); ctx.quadraticCurveTo(x, y + 14, x - 10, y + 7); ctx.quadraticCurveTo(x - 12, y - 2, x - 4, y - 7); ctx.closePath(); ctx.stroke(); ctx.fill(); }
   if (!TOUCH) txt('H', 52 + P.potMax * 30, 124, 13, 'rgba(255,255,255,.6)', 'left');
+  ctx.restore();
   const cost = [40, 30, 30], keys = ['U', 'I', 'O'], cols = ['#46ecd6', '#bfe0ff', '#ffb050'];
-  for (let i = 0; i < 3; i++) { const x = W - 190 + i * 62, y = 66 + (i === 1 ? 26 : 0), ok = P.skills[i] && P.fury >= cost[i]; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = 'rgba(10,6,14,.75)'; ctx.fillRect(-25, -25, 50, 50); ctx.strokeStyle = P.skills[i] ? (ok ? cols[i] : 'rgba(255,255,255,.3)') : 'rgba(255,255,255,.12)'; ctx.lineWidth = 2.5; if (ok) { ctx.shadowColor = cols[i]; ctx.shadowBlur = 12; } ctx.strokeRect(-25, -25, 50, 50); ctx.restore();
+  for (let i = 0; i < 3; i++) { const x = W - 190 - xR + i * 62, y = 66 + (i === 1 ? 26 : 0), ok = P.skills[i] && P.fury >= cost[i]; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = 'rgba(10,6,14,.75)'; ctx.fillRect(-25, -25, 50, 50); ctx.strokeStyle = P.skills[i] ? (ok ? cols[i] : 'rgba(255,255,255,.3)') : 'rgba(255,255,255,.12)'; ctx.lineWidth = 2.5; if (ok) { ctx.shadowColor = cols[i]; ctx.shadowBlur = 12; } ctx.strokeRect(-25, -25, 50, 50); ctx.restore();
     if (P.skills[i]) { ctx.globalAlpha = ok ? 1 : .4; ctx.strokeStyle = cols[i]; ctx.fillStyle = cols[i]; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
       if (i === 0) { ctx.beginPath(); ctx.moveTo(x - 14, y + 6); ctx.bezierCurveTo(x - 4, y - 20, x + 4, y + 20, x + 14, y - 6); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.fill(); }
       else if (i === 1) { ctx.beginPath(); ctx.arc(x - 2, y, 14, -1.3, 1.3); ctx.arc(x - 10, y, 14, .9, -.9, true); ctx.fill(); }
@@ -694,6 +696,7 @@ function fit() {
   const vw = innerWidth, vh = innerHeight, asp = vw / Math.max(1, vh), nW = asp >= 16 / 9 ? clamp(Math.round(720 * asp / 2) * 2, 1280, 1920) : 1280, st = document.getElementById('stage'), dpr = window.devicePixelRatio || 1;
   // el escenario se ajusta a píxeles reales enteros para que el lienzo case 1:1 con la pantalla
   const dw = Math.max(1, Math.floor(Math.min(vw, vh * nW / 720) * dpr + 1e-6)), dh = Math.max(1, Math.round(dw * 720 / nW)); st.style.width = dw / dpr + 'px'; st.style.height = dh / dpr + 'px';
+  { const se = document.getElementById('sa'), sa = se ? getComputedStyle(se) : null, r = st.getBoundingClientRect(), k = 720 / Math.max(1, r.height), pv = n => sa ? (parseFloat(sa[n]) || 0) : 0; G.sT = clamp((pv('paddingTop') - r.top) * k, 0, 160); G.sL = clamp((pv('paddingLeft') - r.left) * k, 0, 140); G.sR = clamp((pv('paddingRight') - (vw - r.right)) * k, 0, 140); }
   const m = clamp(Math.min(dw / nW, Math.sqrt(PXB / (nW * 720))), 1, 3), bq = m <= 1.15 ? 1 : m <= 1.55 ? 1.5 : 2, nw = nW !== W;
   if (nw || Math.abs(m - RSM) > .004 || dw !== RQ.dw || dh !== RQ.dh) { W = nW; RSM = m; BQ = RQ.bq0 = bq; RQ.dw = dw; RQ.dh = dh; RQ.exact = Math.abs(m - dw / nW) < 1e-9; rqReset(); setRS(); if (TH) { TH = buildTheme(TH.id); if (nw) initAmb(); } }
 }

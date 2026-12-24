@@ -1,6 +1,10 @@
 'use strict';
 /* ===== LA HIJA DE TÝR — lógica del juego ===== */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+// El lienzo se pinta a la resolución real de la pantalla (RS píxeles por píxel lógico) y todo el dibujo pasa por una transformación base,
+// así que el resto del código sigue trabajando en coordenadas lógicas W x 720. Las sombras/brillos del contexto no siguen la transformación:
+// se reescalan aquí para que un shadowBlur de 20 siga midiendo 20 píxeles lógicos.
+for (const k of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) { const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, k); Object.defineProperty(ctx, k, { get() { return d.get.call(ctx) / RS; }, set(v) { d.set.call(ctx, v * RS); } }); }
 const G = { mode: 'title', act: 0, rt: 0, t: 0, last: 0, cam: 0, shake: 0, hitstop: 0, slow: 0, paused: false, lock: null, goT: 0, red: 0, banner: null, reached: false, deaths: 0, playT: 0, startAct: 0, white: 0 };
 let TH = null, enemies = [], boss = null, projs = [], haz = [], fx = [], parts = [], texts = [], amb = [], queue = [];
 const FT = "'Cinzel',Georgia,serif", FB = "'Cormorant Garamond',Georgia,serif";
@@ -437,7 +441,7 @@ function drawMist(front) {
   const t = mistTile(), k = front ? 1 : 0; if (!VFX.mistL || VFX.mistL.id !== TH.id) VFX.mistL = { id: TH.id };
   let c = VFX.mistL[k]; if (!c) { const sc = front ? 3 : 2.3; c = VFX.mistL[k] = mk(Math.round(512 * sc), Math.round(64 * sc)); const x = c.getContext('2d'); x.globalAlpha = front ? .42 : .7; x.drawImage(t, 0, 0, c.width, c.height); }
   const tw = c.width, y = front ? GY - 52 : GY - 104; let o = -((G.cam * (front ? 1.14 : .88) + G.rt * (front ? 22 : 12) + (front ? 700 : 0)) % tw); if (o > 0) o -= tw;
-  ctx.globalAlpha = .84 + .16 * Math.sin(G.rt * .45 + (front ? 2 : 0)); for (let x = o; x < W; x += tw) ctx.drawImage(c, Math.round(x), y); ctx.globalAlpha = 1;
+  ctx.globalAlpha = .84 + .16 * Math.sin(G.rt * .45 + (front ? 2 : 0)); for (let x = o; x < W; x += tw) ctx.drawImage(c, Math.round(x * RS) / RS, y); ctx.globalAlpha = 1;
 }
 // brillo de una mota según cruza los haces de luz de drawFront
 function shaft(x, y, t) { const k = W / 1280, u = (x + y * .6 - Math.sin(t * .23) * 30 + 20 - 345 * k) / (170 * k); if (u < -.5 || u > 6.5) return 0; const b = .5 + .5 * Math.cos(TAU * u); return b * b * clamp(1 - y / 640, 0, 1); }
@@ -597,9 +601,24 @@ function drawHUD() {
   if (G.red > 0) { ctx.fillStyle = `rgba(200,20,20,${G.red * .5})`; ctx.fillRect(0, 0, W, H); } if (G.white > 0) { ctx.fillStyle = `rgba(255,255,255,${G.white})`; ctx.fillRect(0, 0, W, H); }
 }
 function drawTitleText(big, sub, y) { const g = ctx.createLinearGradient(0, y - 50, 0, y + 50); g.addColorStop(0, '#fffbe8'); g.addColorStop(.5, '#ffd978'); g.addColorStop(1, '#e88a2a'); ctx.shadowColor = 'rgba(40,10,0,.7)'; ctx.shadowBlur = 24; txt(big, W / 2, y, 96, g, 'center', FT, 900, 'rgba(50,14,4,.9)'); ctx.shadowBlur = 0; if (sub) txt(sub, W / 2, y + 74, 28, '#fff0cc', 'center', FB, 600, 'rgba(50,14,4,.8)'); }
+// el rótulo del título (texto grande con sombra difusa) es caro de pintar en cada cuadro: se pinta una vez a la resolución real del lienzo y se reutiliza
+let TLC = null, FONTV = 0; if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => FONTV++);
+function titleLogo(cx, cy) {
+  const key = cv.width + '|' + cv.height + '|' + W + '|' + FONTV, T = 'LA HIJA DE TÝR', font = `900 104px ${FT}`;
+  if (!TLC || TLC.key !== key) {
+    if (TLC) freeC(TLC.c); ctx.save(); ctx.font = font; try { ctx.letterSpacing = '10px'; } catch (e) { } const tw = ctx.measureText(T).width; ctx.restore();
+    const sx = cv.width / W, sy = cv.height / H, lw = tw + 200, lh = 290, ox = Math.round((cx + 5 - lw / 2) * sx) / sx, oy = Math.round((cy - lh / 2) * sy) / sy, c = mk(Math.ceil(lw * sx), Math.ceil(lh * sy)), x = c.getContext('2d');
+    x.scale(sx, sy); x.translate(-ox, -oy); const tg = x.createLinearGradient(0, cy - 60, 0, cy + 50); tg.addColorStop(0, '#fffdf0'); tg.addColorStop(.45, '#ffdf8a'); tg.addColorStop(1, '#d9781f');
+    try { x.letterSpacing = '10px'; } catch (e) { } x.shadowColor = 'rgba(30,6,0,.85)'; x.shadowBlur = 30 * sx; x.shadowOffsetY = 6 * sy; x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineJoin = 'round'; x.strokeStyle = 'rgba(46,12,2,.95)'; x.lineWidth = 104 * .18; x.strokeText(T, cx + 5, cy); x.fillStyle = tg; x.fillText(T, cx + 5, cy);
+    TLC = { c, key, ox, oy, w: c.width / sx, h: c.height / sy };
+  }
+  ctx.drawImage(TLC.c, TLC.ox, TLC.oy, TLC.w, TLC.h);
+}
 let TB = null;
 function render() {
   if (!TH) return;
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
   if (G.mode === 'title') {
     renderWorld(false); if (!TB) { TB = mkBoss(0, 0); TB.st = 'x'; } TB.x = W * .8; TB.y = GY; TB.face = -1; TB.pose.headA = -.2 + Math.sin(G.rt) * .05; TB.pose.jaw = .3 + Math.sin(G.rt * .7) * .15; TB.pose.crouch = .25;
     { const sl = [{ fn: x => drawWolf(x, TB, G.rt), alt: 0, scr: 1, x: TB.x, r: 470 * TB.S, h: 420 * TB.S, key: TB, every: 4 }]; if (P.po) sl.push({ fn: x => drawHero(x, P, P.po), alt: 0, x: P.x, r: 250, h: 210, key: P, every: 3, ph: 1 }); castShadows(sl, G.cam, 0); shadow(TB.x + 12, GY, 180, .34); shadow(TB.x + 118, GY, 58, .4); shadow(TB.x - 92, GY, 58, .4); shadow(P.x - G.cam, GY, 26, .55); } drawWolf(ctx, TB, G.rt);
@@ -611,8 +630,7 @@ function render() {
     ctx.rotate(G.rt * .08); ctx.strokeStyle = 'rgba(255,214,130,.3)'; ctx.lineWidth = 1.5; for (const r of [150, 166]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(255,224,150,.42)'; ctx.lineWidth = 2; for (let i = 0; i < 24; i++) { ctx.save(); ctx.rotate(i * TAU / 24); ctx.translate(0, -158); ctx.beginPath(); const k = i % 4; if (k === 0) { ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.moveTo(0, -6); ctx.lineTo(5, -1); } else if (k === 1) { ctx.moveTo(-4, 6); ctx.lineTo(0, -6); ctx.lineTo(4, 6); } else if (k === 2) { ctx.moveTo(-3, -6); ctx.lineTo(-3, 6); ctx.moveTo(-3, -6); ctx.lineTo(4, 0); ctx.lineTo(-3, 2); } else { ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.moveTo(-4, -2); ctx.lineTo(4, 2); } ctx.stroke(); ctx.restore(); }
     ctx.restore();
-    const tg = ctx.createLinearGradient(0, cy - 60, 0, cy + 50); tg.addColorStop(0, '#fffdf0'); tg.addColorStop(.45, '#ffdf8a'); tg.addColorStop(1, '#d9781f');
-    ctx.save(); try { ctx.letterSpacing = '10px'; } catch (e) { } ctx.shadowColor = 'rgba(30,6,0,.85)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6; txt('LA HIJA DE TÝR', cx + 5, cy, 104, tg, 'center', FT, 900, 'rgba(46,12,2,.95)'); ctx.restore();
+    titleLogo(cx, cy);
     const orn = (y, w) => { ctx.strokeStyle = 'rgba(255,222,150,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - w, y); ctx.lineTo(cx - 16, y); ctx.moveTo(cx + 16, y); ctx.lineTo(cx + w, y); ctx.stroke(); ctx.fillStyle = '#46ecd6'; ctx.shadowColor = '#46ecd6'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.moveTo(cx, y - 8); ctx.lineTo(cx + 8, y); ctx.lineTo(cx, y + 8); ctx.lineTo(cx - 8, y); ctx.fill(); ctx.shadowBlur = 0; for (const s of [-1, 1]) { ctx.fillStyle = 'rgba(255,222,150,.9)'; ctx.beginPath(); ctx.arc(cx + s * w, y, 3, 0, TAU); ctx.fill(); } };
     orn(cy + 72, 250); ctx.save(); try { ctx.letterSpacing = '6px'; } catch (e) { } txt('UN CANTO DE ESPADA, HOJAS Y LOBOS', cx + 3, cy + 106, 19, '#ffeccb', 'center', FT, 700, 'rgba(46,12,2,.85)'); ctx.restore();
     const pa = .55 + Math.sin(G.rt * 3) * .45, pt = G.startAct > 0 ? 'CONTINUAR  ·  ACTO ' + ['I', 'II', 'III'][G.startAct] : (TOUCH ? 'TOCA PARA COMENZAR' : 'PULSA CUALQUIER TECLA');
@@ -621,6 +639,7 @@ function render() {
     txt('Inspirado en la Edda de Snorri  ·  Hati, Sköll, Fenrir y la cinta Gleipnir', cx, H - 24, 15, 'rgba(255,236,204,.7)', 'center', FB, 500);
     if (G.rt < 1.6) { ctx.fillStyle = `rgba(6,2,4,${1 - G.rt / 1.6})`; ctx.fillRect(0, 0, W, H); } return;
   }
+  if (TLC) { freeC(TLC.c); TLC = null; }
   if (G.mode === 'story') { const s = G.story, cx = W / 2; renderWorld(false);
     let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,3,6,.86)'); g.addColorStop(.3, 'rgba(8,3,6,.3)'); g.addColorStop(.5, 'rgba(8,3,6,.42)'); g.addColorStop(.72, 'rgba(8,3,6,.9)'); g.addColorStop(1, 'rgba(8,3,6,.97)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (s.head) { ctx.save(); try { ctx.letterSpacing = '8px'; } catch (e) { } txt(s.head, cx + 4, 96, 34, '#ffe2a8', 'center', FT, 900, 'rgba(40,12,4,.9)'); ctx.restore(); ctx.strokeStyle = 'rgba(255,222,150,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - 190, 130); ctx.lineTo(cx - 14, 130); ctx.moveTo(cx + 14, 130); ctx.lineTo(cx + 190, 130); ctx.stroke(); ctx.fillStyle = '#46ecd6'; ctx.beginPath(); ctx.moveTo(cx, 123); ctx.lineTo(cx + 7, 130); ctx.lineTo(cx, 137); ctx.lineTo(cx - 7, 130); ctx.fill(); }
@@ -643,13 +662,48 @@ function wrapC(s, cx, y, maxW, lh, size, col) { ctx.font = `500 ${size}px ${FB}`
 
 /* ---------- arranque ---------- */
 const TOUCH = matchMedia('(pointer:coarse)').matches; if (TOUCH) document.body.classList.add('touch');
-function fit() {
-  const vw = innerWidth, vh = innerHeight, asp = vw / Math.max(1, vh), nW = asp >= 16 / 9 ? clamp(Math.round(720 * asp / 2) * 2, 1280, 1920) : 1280, st = document.getElementById('stage');
-  const sw = Math.min(vw, vh * nW / 720); st.style.width = sw + 'px'; st.style.height = sw * 720 / nW + 'px';
-  if (nW !== W || cv.width !== nW) { W = nW; cv.width = W; if (TH) { TH = buildTheme(TH.id); initAmb(); } }
+// Resolución de render: RSM = píxeles reales por píxel lógico que pide la pantalla (tamaño CSS del escenario × devicePixelRatio), entre 1 y 3
+// y con un tope de píxeles para que un monitor enorme no dispare la memoria. RS = RSM × nivel de calidad adaptable (nunca menos de 1).
+const PXB = 4.7e6, RQS = [1, .86, .74, .64, .55, .47, .4, .34];
+const RQ = { k: 0, n: 0, sum: 0, wsum: 0, last: 0, bad: 0, good: 0, need: 8, probe: 0, k0: 0, ref: 0, lock: false, trial: 0, skip: 2, dw: 0, dh: 0, exact: false, bq0: 1 };
+// a calidad completa el lienzo mide exactamente los píxeles reales del escenario (dw x dh): el navegador no tiene que reescalarlo
+function setRS() { RS = Math.max(1, RSM * RQS[RQ.k]); const ex = RQ.k === 0 && RQ.exact, w = ex ? RQ.dw : Math.round(W * RS), h = ex ? RQ.dh : Math.round(H * RS); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } RS = w / W; }
+function rqSet(k) { RQ.k = k; RQ.skip = 1; RQ.bad = RQ.good = 0; setRS(); }
+// nivel al que bajar: uno, o varios de golpe si va muy lento (el coste de pintar es más o menos proporcional al número de píxeles)
+function rqDown(avg) { let k = RQ.k + 1; const f = Math.sqrt(19 / avg); while (k < RQS.length - 1 && RQS[k] > RQS[RQ.k] * f && RSM * RQS[k] > 1) k++; return k; }
+function rqReset() { Object.assign(RQ, { k: 0, n: 0, sum: 0, wsum: 0, bad: 0, good: 0, need: 8, probe: 0, lock: false, trial: 0, skip: 2 }); }
+// Calidad adaptable. avg = ms entre cuadros (media de una ventana de ~40 cuadros o 0,7 s), work = ms de JS por cuadro. Si el juego va lento (< ~48 fps) baja un nivel y comprueba
+// que de verdad mejora; si tras dos niveles no mejora, el límite no es la resolución (p. ej. modo de bajo consumo a 30 fps): vuelve y no insiste.
+// Sube de nuevo con cautela: solo tras un rato largo fluido, a prueba, y cada intento fallido duplica la espera. Nunca baja de RS = 1.
+function rqEval(avg, work) {
+  if (RQ.skip > 0) { RQ.skip--; return; }
+  const slow = avg > 21, canDown = RS > 1.001 && RQ.k < RQS.length - 1;
+  if (RQ.probe) {
+    if (avg < RQ.ref * .9) { RQ.probe = 0; RQ.bad = slow ? 1 : 0; } else if (RQ.probe < 2 && canDown) { RQ.probe++; rqSet(RQ.k + 1); } else { RQ.probe = 0; RQ.lock = true; rqSet(RQ.k0); }
+    return;
+  }
+  if (RQ.trial) { if (slow) { RQ.trial = 0; RQ.need = Math.min(64, RQ.need * 2); rqSet(RQ.k + 1); return; } if (!--RQ.trial && RQ.k === 0 && BQ !== RQ.bq0 && TH) { BQ = RQ.bq0; TH = buildTheme(TH.id); RQ.skip = 2; } }
+  if (slow) { RQ.good = 0; RQ.bad++;
+    if (RQ.bad >= 2 && canDown && !RQ.lock) { RQ.k0 = RQ.k; RQ.ref = avg; RQ.probe = 1; rqSet(rqDown(avg)); }
+    // ya a resolución 1 y sigue lento: las capas cercanas del fondo vuelven a 1x (reducirlas al pintar cuesta en equipos sin aceleración)
+    else if (RQ.bad >= 3 && RS <= 1.001 && BQ > 1 && TH) { BQ = 1; TH = buildTheme(TH.id); RQ.skip = 2; RQ.bad = 0; } }
+  else if (avg < 18.5 && work < 9) { RQ.bad = 0; if (RQ.k > 0 && ++RQ.good >= RQ.need) { RQ.trial = 3; rqSet(RQ.k - 1); } }
+  else RQ.bad = RQ.good = 0;
 }
-let _ft = 0; addEventListener('resize', () => { clearTimeout(_ft); _ft = setTimeout(fit, 150); });
-function frame(ts) { if (document.body.dataset.mode !== G.mode) document.body.dataset.mode = G.mode; const now = ts / 1000, rdt = Math.min(.034, Math.max(.001, now - (G.last || now - .016))); G.last = now; G.rt += rdt; step(rdt); render(); requestAnimationFrame(frame); }
+function fit() {
+  const vw = innerWidth, vh = innerHeight, asp = vw / Math.max(1, vh), nW = asp >= 16 / 9 ? clamp(Math.round(720 * asp / 2) * 2, 1280, 1920) : 1280, st = document.getElementById('stage'), dpr = window.devicePixelRatio || 1;
+  // el escenario se ajusta a píxeles reales enteros para que el lienzo case 1:1 con la pantalla
+  const dw = Math.max(1, Math.floor(Math.min(vw, vh * nW / 720) * dpr + 1e-6)), dh = Math.max(1, Math.round(dw * 720 / nW)); st.style.width = dw / dpr + 'px'; st.style.height = dh / dpr + 'px';
+  const m = clamp(Math.min(dw / nW, Math.sqrt(PXB / (nW * 720))), 1, 3), bq = m <= 1.15 ? 1 : m <= 1.55 ? 1.5 : 2, nw = nW !== W;
+  if (nw || Math.abs(m - RSM) > .004 || dw !== RQ.dw || dh !== RQ.dh) { W = nW; RSM = m; BQ = RQ.bq0 = bq; RQ.dw = dw; RQ.dh = dh; RQ.exact = Math.abs(m - dw / nW) < 1e-9; rqReset(); setRS(); if (TH) { TH = buildTheme(TH.id); if (nw) initAmb(); } }
+}
+let _ft = 0; const refit = () => { clearTimeout(_ft); _ft = setTimeout(fit, 150); }; addEventListener('resize', refit); addEventListener('orientationchange', refit);
+function frame(ts) {
+  if (document.body.dataset.mode !== G.mode) document.body.dataset.mode = G.mode; const now = ts / 1000, rdt = Math.min(.034, Math.max(.001, now - (G.last || now - .016))); G.last = now; G.rt += rdt;
+  const d = ts - RQ.last, t0 = performance.now(); RQ.last = ts; step(rdt); render();
+  if (d > 0 && d < 250 && !document.hidden) { RQ.sum += d; RQ.wsum += performance.now() - t0; if (++RQ.n >= 40 || (RQ.sum >= 700 && RQ.n >= 8)) { const a = RQ.sum / RQ.n, w = RQ.wsum / RQ.n; RQ.n = RQ.sum = RQ.wsum = 0; rqEval(a, w); } } else RQ.n = RQ.sum = RQ.wsum = 0;
+  requestAnimationFrame(frame);
+}
 function boot(d) {
   d = d || {}; if (d.up) for (const id of d.up) { const b = BLESS.find(x => x.id === id); if (b) { b.f(); P.up.push(id); } } if (d.sk) P.skills = d.sk; G.startAct = d.act | 0;
   fit(); TH = buildTheme(0); initAmb(); initChains(); document.getElementById('load').remove(); requestAnimationFrame(frame);

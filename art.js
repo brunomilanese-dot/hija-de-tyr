@@ -1,6 +1,8 @@
 'use strict';
 /* ===== Arte procedural: fondos pintados, heroína, lobos y criaturas ===== */
 let W = 1280; const H = 720, GY = 606, TAU = Math.PI * 2, HSC = 1.27;
+// RS = píxeles reales del lienzo por píxel lógico (lo fija fit() en game.js); RSM = el máximo que admite la pantalla; BQ = resolución de las capas cercanas del fondo
+let RS = 1, RSM = 1, BQ = 1;
 function RNG(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const hsh = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -112,8 +114,9 @@ function stone(x, r, cx, base, w, h, th, glow) {
 }
 
 /* ---------- capas del escenario ---------- */
-function tileLayer(tw, fn) { const c = mk(tw, H), x = c.getContext('2d'); for (const o of [-tw, 0, tw]) { x.save(); x.translate(o, 0); fn(x); x.restore(); } return c; }
-function hazeAtop(x, tw, col, a) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, tw, H); x.restore(); }
+// sc = píxeles por unidad lógica de la capa (sin pasar de 4096 px de lado, límite de lienzo en algunos móviles); y0..y1 = franja vertical que ocupa (el resto no se guarda)
+function tileLayer(tw, fn, sc, y0, y1) { y0 = y0 || 0; y1 = y1 || H; sc = Math.min(sc || 1, 4096 / tw, 4096 / (y1 - y0)); const c = mk(Math.round(tw * sc), Math.round((y1 - y0) * sc)), x = c.getContext('2d'); x.scale(c.width / tw, c.height / (y1 - y0)); x.translate(0, -y0); for (const o of [-tw, 0, tw]) { x.save(); x.translate(o, 0); fn(x); x.restore(); } return c; }
+function hazeAtop(x, tw, col, a) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, x.canvas.width, x.canvas.height); x.restore(); }
 
 function buildSky(th) {
   const c = mk(W, H), x = c.getContext('2d'), r = RNG(11 + th.id);
@@ -166,7 +169,7 @@ function buildMid(th) {
       if (th.stones) for (let i = 0; i < 4; i++) stone(x, r, 260 + i * 560 + r() * 160, 592, 60 + r() * 40, 150 + r() * 130, th, '#ffb060');
     }
     hazeAtop(x, tw, th.haze, .3);
-  }), .42, tw];
+  }, Math.min(BQ, 1.5)), .42, tw];
 }
 function buildNear(th) {
   const tw = 2600;
@@ -189,7 +192,7 @@ function buildNear(th) {
     }
     for (let i = 0; i < 900; i++) { const bx = r() * tw, h = 16 + r() * 60, ln = (r() - .5) * 28; x.fillStyle = th.grass[r() * 3 | 0]; x.beginPath(); x.moveTo(bx - 2.5, 606); x.quadraticCurveTo(bx + ln * .3, 606 - h * .6, bx + ln, 606 - h); x.quadraticCurveTo(bx + ln * .5, 606 - h * .5, bx + 3, 606); x.fill(); }
     hazeAtop(x, tw, th.haze, .1);
-  }), .8, tw];
+  }, BQ), .8, tw];
 }
 function buildGround(th) {
   const tw = 2048;
@@ -210,7 +213,7 @@ function buildGround(th) {
     for (let i = 0; i < 46; i++) { x.fillStyle = `rgba(30,8,4,${.1 + r() * .12})`; x.beginPath(); x.ellipse(r() * tw, y0 + 20 + r() * 130, 60 + r() * 200, 8 + r() * 16, 0, 0, TAU); x.fill(); }
     x.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 36; i++) { x.fillStyle = `rgba(${th.ray},${.05 + r() * .08})`; x.beginPath(); x.ellipse(r() * tw, y0 + 14 + r() * 100, 50 + r() * 150, 6 + r() * 12, 0, 0, TAU); x.fill(); }
-  }), 1, tw];
+  }, BQ, 536, H), 1, tw, 536, H - 536];
 }
 function buildFg(th) {
   const tw = 2400;
@@ -223,23 +226,31 @@ function buildFg(th) {
       for (let i = 0; i < 6; i++) { const cx = r() * tw; foliage(x, r, cx, -14 + r() * 30, 230, 64, pal, 300, 15); x.strokeStyle = th.fg; x.lineWidth = 5; x.beginPath(); x.moveTo(cx - 200, -6); x.quadraticCurveTo(cx, 60, cx + 220, 0); x.stroke(); }
     }
   });
-  const c = mk(tw, H), y = c.getContext('2d'); y.filter = 'blur(1.6px)'; y.drawImage(raw, 0, 0); return [c, 1.5, tw];
+  const c = mk(tw, H), y = c.getContext('2d'); y.filter = 'blur(1.6px)'; y.drawImage(raw, 0, 0); y.filter = 'none'; freeC(raw); return [c, 1.5, tw];
 }
+// libera la memoria de un lienzo que ya no se usa (en el teléfono no hay que esperar al recolector)
+function freeC(c) { if (c && c.getContext) c.width = c.height = 0; }
+function dropTheme(th) { for (const L of th.back || []) freeC(L[0]); if (th.groundL) freeC(th.groundL[0]); if (th.fgL) freeC(th.fgL[0]); freeC(th.skyC); freeC(th.rays); freeC(th.vig); th.back = th.groundL = th.fgL = th.skyC = th.rays = th.vig = null; th.built = 0; }
 function buildTheme(i) {
-  const th = THEMES[i]; if (th.built === W) return th;
-  th.skyC = buildSky(th); if (!th.back) { th.back = [buildFar(th), buildMid(th), buildNear(th)]; th.groundL = buildGround(th); th.fgL = buildFg(th); }
+  const th = THEMES[i], key = W + '|' + BQ; if (th.built === key) return th;
+  // solo se guarda en memoria el tema del acto en curso; las capas cercanas (árboles próximos y suelo) van a resolución BQ
+  for (const o of THEMES) if (o !== th && o.built) dropTheme(o);
+  if (th.bq !== BQ) { const b = th.back, g = th.groundL; th.back = th.groundL = null; if (b) for (const L of b) freeC(L[0]); if (g) freeC(g[0]); th.bq = BQ; }
+  freeC(th.skyC); freeC(th.rays); freeC(th.vig);
+  th.skyC = buildSky(th); if (!th.back) th.back = [buildFar(th), buildMid(th), buildNear(th)]; if (!th.groundL) th.groundL = buildGround(th); if (!th.fgL) th.fgL = buildFg(th);
   const rc = mk(W, H), x = rc.getContext('2d'), r = RNG(77);
   for (let k = 0; k < 7; k++) { const x0 = (260 + k * 170 + r() * 70) * W / 1280, w = 50 + r() * 90, g = x.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, `rgba(${th.ray},${.14 + r() * .1})`); g.addColorStop(1, `rgba(${th.ray},0)`); x.fillStyle = g; x.beginPath(); x.moveTo(x0, -20); x.lineTo(x0 + w, -20); x.lineTo(x0 + w - 380, 660); x.lineTo(x0 - 430, 660); x.fill(); }
   th.rays = rc;
   const vc = mk(W, H), v = vc.getContext('2d'), vg = v.createRadialGradient(W / 2, H * .46, H * .36, W / 2, H / 2, H * .98); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, rgba(th.fg, .78)); v.fillStyle = vg; v.fillRect(0, 0, W, H);
-  th.vig = vc; th.built = W; return th;
+  th.vig = vc; th.built = key; return th;
 }
-function drawTile(ctx, L, cam, dy) { const c = L[0], tw = L[2]; let o = -((cam * L[1]) % tw); if (o > 0) o -= tw; for (let x = o; x < W; x += tw) ctx.drawImage(c, Math.round(x), dy || 0); }
-function drawBack(ctx, th, cam) { ctx.drawImage(th.skyC, 0, 0); for (const L of th.back) drawTile(ctx, L, cam); drawTile(ctx, th.groundL, cam); }
+// las capas se colocan sobre la rejilla de píxeles reales (no lógicos) para que el desplazamiento sea suave y sin costuras entre baldosas
+function drawTile(ctx, L, cam, dy) { const c = L[0], tw = L[2], y = (L[3] || 0) + (dy || 0), hh = L[4] || H; let o = -((cam * L[1]) % tw); if (o > 0) o -= tw; for (let x = o; x < W; x += tw) { const a = Math.round(x * RS) / RS, b = Math.round((x + tw) * RS) / RS; ctx.drawImage(c, a, y, b - a, hh); } }
+function drawBack(ctx, th, cam) { ctx.drawImage(th.skyC, 0, 0, W, H); for (const L of th.back) drawTile(ctx, L, cam); drawTile(ctx, th.groundL, cam); }
 function drawFront(ctx, th, cam, t) {
   drawTile(ctx, th.fgL, cam);
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .75 + Math.sin(t * .7) * .25; ctx.drawImage(th.rays, Math.sin(t * .23) * 30 - 20, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  ctx.drawImage(th.vig, 0, 0);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .75 + Math.sin(t * .7) * .25; ctx.drawImage(th.rays, Math.sin(t * .23) * 30 - 20, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(th.vig, 0, 0, W, H);
 }
 
 /* ---------- lobo gigante ---------- */
@@ -249,7 +260,8 @@ const WOLVES = [
   { name: 'FENRIR', title: 'Hijo de Loki · La boca que alcanza el cielo', S: 1.24, hp: 1700, body: '#252843', dark: '#11132a', belly: '#3f4674', mane: ['#8fa0e8', '#c2ccff', '#e6ebff', '#ffffff'], ridge: '#4f5cc0', horn: ['#0c1a2a', '#5ff0e0'], eye: '#7ffff0', fx: '#7ffff0', br: ['#0c0e22', '#1a1d3a', '#2b3056', '#454c80', '#6872ac'], mr: ['#4452b8', '#8192e6', '#bcc8fb', '#e5ebff', '#ffffff'] }
 ];
 /* ---------- pelaje pintado (sprites) ---------- */
-const WR = 1.3, _tc = mk(1, 1).getContext('2d');
+// WR = resolución base (1x) de los sprites de pelaje; WQ = resolución con la que se pinta el lobo en curso (depende de la pantalla, ver wolfHS)
+const WR = 1.3, _tc = mk(1, 1).getContext('2d'); let WQ = WR;
 function splinePts(pts, k) {
   const out = [], n = pts.length;
   for (let i = 0; i < n; i++) { const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
@@ -258,8 +270,8 @@ function splinePts(pts, k) {
 }
 function pick(ramp, v, r, nz) { v = clamp(v + (r() - .5) * (nz === undefined ? .22 : nz), 0, .999) * (ramp.length - 1); const i = Math.floor(v); return mixc(ramp[i], ramp[i + 1], v - i); }
 function furSprite(o, seed) {
-  const [x0, y0, x1, y1] = o.box, c = mk(Math.ceil((x1 - x0) * WR), Math.ceil((y1 - y0) * WR)), x = c.getContext('2d'), r = RNG(seed);
-  x.scale(WR, WR); x.translate(-x0, -y0);
+  const [x0, y0, x1, y1] = o.box, c = mk(Math.ceil((x1 - x0) * WQ), Math.ceil((y1 - y0) * WQ)), x = c.getContext('2d'), r = RNG(seed);
+  x.scale(WQ, WQ); x.translate(-x0, -y0);
   const out = splinePts(o.pts, 10), path = new Path2D(); path.moveTo(out[0][0], out[0][1]); for (const p of out) path.lineTo(p[0], p[1]); path.closePath();
   for (let pass = 0; pass < 2; pass++) { if (pass) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = .4; x.fillRect(0, 0, c.width, c.height); x.restore(); if (o.before) o.before(x, r); } for (let i = 0; i < out.length; i++) {
     const a = out[i], b = out[(i + 1) % out.length], dx = b[0] - a[0], dy = b[1] - a[1], dd = Math.hypot(dx, dy) || 1; let nx = dy / dd, ny = -dx / dd;
@@ -276,7 +288,7 @@ function furSprite(o, seed) {
   for (let i = 0; i < o.n; i++) { const px = lerp(x0, x1, r()), py = lerp(y0, y1, r()); if (!_tc.isPointInPath(path, px, py)) continue; const fa = o.flow(px, py) + (r() - .5) * .3; const l = o.len(px, py) * (.6 + r() * .7); S.push([px, py, fa, l, o.wid * (.8 + r() * .5) * clamp(l / 22, .6, 1.3), o.col(px, py, r), px * Math.cos(fa) + py * Math.sin(fa)]); }
   S.sort((p, q) => q[6] - p[6]); for (const s of S) spike(x, s[0], s[1], s[2], s[3], s[4], s[5]);
   if (o.after) o.after(x, r);
-  return { c, ox: x0, oy: y0 };
+  return { c, ox: x0, oy: y0, r: WQ };
 }
 function blit(ctx, sp) { const r = sp.r || WR; ctx.drawImage(sp.c, sp.ox, sp.oy, sp.c.width / r, sp.c.height / r); }
 function poly(x, pts, col) { x.fillStyle = col; x.beginPath(); x.moveTo(pts[0], pts[1]); for (let q = 2; q < pts.length; q += 2) x.lineTo(pts[q], pts[q + 1]); x.fill(); }
@@ -380,6 +392,15 @@ function bodySprites(kind) {
   return { body, near: set(br, 800 + kind * 20), far: set(far, 810 + kind * 20) };
 }
 const _HS = {};
+// sprites del lobo a la resolución que pide la pantalla (píxeles reales por unidad × escala del lobo, con algo de margen para giros);
+// se pintan una vez por lobo y se repintan solo si la pantalla pasa a necesitar bastante más (p. ej. al girar el teléfono)
+function wolfRes(kind) { return clamp(Math.ceil(RSM * WOLVES[kind].S * 1.1 * 4) / 4, 1.5, 3); }
+function wolfHS(kind) {
+  let h = _HS[kind]; const want = wolfRes(kind);
+  if (!h || h.q < want - .3) { if (h) { const fr = v => { if (v && typeof v === 'object') { if (v.c) freeC(v.c); else for (const k in v) fr(v[k]); } }; fr(h); }
+    const q0 = WQ; WQ = want; h = _HS[kind] = Object.assign(headSprites(kind), bodySprites(kind)); h.q = want; WQ = q0; }
+  return h;
+}
 function makeWolfFur(kind) {
   const d = WOLVES[kind], F = [], r = RNG(900 + kind);
   const line = (x0, y0, x1, y1, n, ang, l0, l1, w, cols, jx) => { for (let i = 0; i < n; i++) { const t = (i + r() * .6) / n; F.push({ x: lerp(x0, x1, t) + (r() - .5) * jx, y: lerp(y0, y1, t) + (r() - .5) * jx, a: ang + (r() - .5) * .5, l: lerp(l0, l1, r()), w: w * (.7 + r() * .6), c: cols[r() * cols.length | 0], ph: r() * 6 }); } };
@@ -389,7 +410,7 @@ function makeWolfFur(kind) {
   for (let row = 0; row < 6; row++) line(40 - row * 4, -226 + row * 24, 132 - row * 3, -214 + row * 22, 9, 2.25 + row * .06, 42, 74, 19, [d.mane[Math.min(3, (row >> 1) + (row > 3 ? 1 : 0))], d.mane[Math.min(3, row >> 1)]], 10);
   line(134, -190, 92, -92, 13, 1.65, 34, 58, 17, [d.mane[2], d.mane[3], d.mane[1]], 6);
   F.sort((a, b) => (a.x + a.y * .2) - (b.x + b.y * .2));
-  F.hs = _HS[kind] || (_HS[kind] = Object.assign(headSprites(kind), bodySprites(kind)));
+  F.hs = wolfHS(kind);
   return F;
 }
 function limbSeg(ctx, sp, ax, ay, bx, by, L) { const dd = Math.hypot(bx - ax, by - ay); ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax) - Math.PI / 2); ctx.scale(1, dd / L); blit(ctx, sp); ctx.restore(); }
@@ -399,7 +420,7 @@ function wolfLeg(ctx, ax, ay, fx, fy, hind, S) {
   ctx.save(); ctx.translate(fx, fy - 10); blit(ctx, S.paw); ctx.restore();
 }
 function drawWolf(ctx, b, t) {
-  const d = WOLVES[b.kind], p = b.pose, S = b.S, HSp = b.fur.hs;
+  const d = WOLVES[b.kind], p = b.pose, S = b.S, HSp = wolfHS(b.kind);
   ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.face * S, S);
   const dy = p.crouch * 48 + p.down * 78, rot = p.pitch, cx0 = 0, cy0 = -150;
   const tf = (x, y) => { const c = Math.cos(rot), s = Math.sin(rot), X = x - cx0, Y = y - cy0; return [cx0 + X * c - Y * s, cy0 + X * s + Y * c + dy]; };
@@ -438,8 +459,8 @@ function drawWolf(ctx, b, t) {
     ctx.fillStyle = '#2a060e'; ctx.beginPath(); ctx.moveTo(64, 14); ctx.lineTo(160, 2); ctx.lineTo(72 + Math.cos(jr) * 92, 22 + Math.sin(jr) * 92 + 2); ctx.fill();
     ctx.save(); ctx.translate(72, 22); ctx.rotate(jr * .82); ctx.fillStyle = '#7a1c30'; ctx.beginPath(); ctx.moveTo(2, 4); ctx.quadraticCurveTo(44, -15, 80, -3); ctx.quadraticCurveTo(48, 8, 2, 8); ctx.fill(); ctx.fillStyle = '#d2506a'; ctx.beginPath(); ctx.moveTo(8, 3); ctx.quadraticCurveTo(44, -11, 76, -3); ctx.quadraticCurveTo(46, 2, 8, 3); ctx.fill(); ctx.restore();
   }
-  ctx.save(); ctx.translate(72, 22); ctx.rotate(jr); blit(ctx, b.fur.hs.jaw); ctx.restore();
-  blit(ctx, b.fur.hs.head);
+  ctx.save(); ctx.translate(72, 22); ctx.rotate(jr); blit(ctx, HSp.jaw); ctx.restore();
+  blit(ctx, HSp.head);
   const fl = b.eyeFlash || 0; ctx.shadowColor = b.eyeCol || d.eye; ctx.shadowBlur = 12 + fl * 30; ctx.fillStyle = fl > 0 ? (b.eyeCol || d.eye) : d.eye;
   ctx.beginPath(); ctx.moveTo(79, -48); ctx.quadraticCurveTo(96, -55 - fl * 3, 108, -37); ctx.quadraticCurveTo(92, -37, 79, -48); ctx.fill(); ctx.shadowBlur = 0;
   ctx.fillStyle = '#120c14'; ctx.beginPath(); ctx.ellipse(96, -44, 2, 4.2, -.5, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(99, -47, 1.3, 0, TAU); ctx.fill();

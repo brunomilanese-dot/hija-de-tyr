@@ -5,6 +5,8 @@
 const HR = 4; let _HERO = null, _HERO_CV = null;
 /* nivel de detalle según los píxeles reales por unidad lógica: el máximo que pide la pantalla (RSM, art.js) o, en su defecto, el lienzo.
    1: ~720p · 2: móviles retina · 3: pantallas densas. Sólo sube (nunca se regenera a la baja aunque la calidad adaptable reduzca el lienzo). */
+/* Densidad de cada pieza ≈ 2x la de pantalla (cuerpo y espada: HSC·k px por unidad; cabeza: .72·HSC·k): al reducir a la mitad el filtro bilineal
+   promedia limpio; con más densidad el reescalado se salta píxeles y los rasgos finos (ojo, mechones) parpadean y se ven sucios. */
 function heroTier() {
   let k = 1;
   try { _HERO_CV = _HERO_CV || document.getElementById('c'); if (_HERO_CV && _HERO_CV.height) k = _HERO_CV.height / H; } catch (e) { }
@@ -47,7 +49,7 @@ function hcel(x, d, base, layers, inner) {
 function heroSprites() {
   const tier = heroTier();
   if (_HERO && _HERO.tier >= tier) return _HERO;
-  const Q = (typeof window !== 'undefined' && window.HERO_Q) || {}, RB = Q.body || [4, 4, 5][tier - 1], RH = Q.head || [5, 5, 6][tier - 1], RW = Q.sword || [5, 5, 6][tier - 1], OL = .74;
+  const Q = (typeof window !== 'undefined' && window.HERO_Q) || {}, RB = Q.body || [3, 4, 5][tier - 1], RH = Q.head || [3, 3, 5][tier - 1], RW = Q.sword || [3, 4, 5][tier - 1], OL = .74;
   const GOLD = '#f6c954', GL = '#fff0b0', GM = '#d9992c', GD = '#96601a', TEAL = '#34e0cc', TEALD = '#128f96', TEALL = '#b6fff2';
   const ST = ['#f6faff', '#c6d9f0', '#8dabd4', '#5573a6', '#2f426f'];           /* acero: brillo, luz, medio, sombra, línea */
   const SU = ['#3a66b0', '#27468a', '#172a5c', '#0e1838'];                      /* traje azul: luz, medio, sombra, línea */
@@ -165,6 +167,7 @@ function heroSprites() {
     gem(x, 2.8, -17.4, 1.7, 2.5);
     for (const q of [[-1.6, -26.8], [-.8, -13.2], [5.8, -13.2]]) hdot(x, q[0], q[1], .55, ST[4]);
   });
+  const FU = ['#e9cfa4', '#c39c6c', '#93693f', '#643f22'];                      /* piel del manto: puntas, luz, medio, sombra */
   S.mantle = part([-19, -41, 19, -15], x => {
     /* mechón de piel: hoja curvada hacia atrás, en dos tonos */
     const tuft = (px, py, a, l, w, c0, c1, hk) => {
@@ -173,12 +176,12 @@ function heroSprites() {
       pa(1); x.fillStyle = c0; x.fill(); if (c1) { x.save(); pa(1); x.clip(); x.translate(nx * -w * .34 + .2, ny * -w * .34 - .5); pa(.8); x.fillStyle = c1; x.fill(); x.restore(); }
     };
     const low = [[-11.4, 2.2, 8.6], [-8, 2, 10.6], [-4.4, 1.8, 12.4], [-.4, 1.6, 13.6], [3.6, 1.42, 12.6], [7.4, 1.2, 10.6], [10.8, 1, 8.4]];
-    low.forEach((q, i) => tuft(q[0], -29.6 + Math.abs(q[0]) * .12, q[1], q[2], 6.6, i % 2 ? HA[3] : HA[2], i % 2 ? HA[2] : HA[1], -1.6));
-    hcel(x, 'M-13.2,-31.2 C-13.2,-36 13.2,-36 13.2,-31.2 C13.2,-27 -13.2,-27 -13.2,-31.2 Z', HA[1], null, () => hfil(x, 'M-14,-30.6 C-8,-28.2 8,-28.2 14,-30.6 L14,-26 L-14,-26 Z', HA[2]));
+    low.forEach((q, i) => tuft(q[0], -29.6 + Math.abs(q[0]) * .12, q[1], q[2], 6.6, i % 2 ? FU[3] : FU[2], i % 2 ? FU[2] : FU[1], -1.6));
+    hcel(x, 'M-13.2,-31.2 C-13.2,-36 13.2,-36 13.2,-31.2 C13.2,-27 -13.2,-27 -13.2,-31.2 Z', FU[1], null, () => hfil(x, 'M-14,-30.6 C-8,-28.2 8,-28.2 14,-30.6 L14,-26 L-14,-26 Z', FU[2]));
     const mid = [[-10.4, 2.3, 6.4], [-6.6, 2.05, 7.6], [-2.6, 1.8, 8.4], [1.4, 1.55, 8.8], [5.4, 1.3, 7.8], [9.4, 1.05, 6.4]];
-    mid.forEach((q, i) => tuft(q[0], -32 + Math.abs(q[0]) * .1, q[1], q[2], 6, HA[2], i % 2 ? HA[1] : HA[0], -1.3));
+    mid.forEach((q, i) => tuft(q[0], -32 + Math.abs(q[0]) * .1, q[1], q[2], 6, FU[2], i % 2 ? FU[1] : FU[0], -1.3));
     const top = [[-9.6, -2.3, 4], [-6.2, -2.05, 5.2], [-2.6, -1.8, 4.4], [1, -1.6, 5.6], [4.6, -1.35, 4.4], [8.2, -1.1, 5], [11, -.85, 3.6]];
-    top.forEach((q, i) => tuft(q[0], -33.2, q[1], q[2], 4.6, HA[1], HA[0], 1));
+    top.forEach((q, i) => tuft(q[0], -33.2, q[1], q[2], 4.6, FU[1], FU[0], 1));
     stud(x, 4.6, -30, 2.3); hdot(x, 4.6, -30, 1.25, TEALD); hdot(x, 4.8, -30.2, .9, TEAL); hdot(x, 4.2, -30.6, .36, '#fff');
   });
   /* mechón suelto de la nuca (resorte) */
@@ -243,6 +246,21 @@ function heroSprites() {
     /* puño dorado */
     trim(x, 'M-2.7,-5.2 L2.7,-5.2', .8);
   }, dk);
+  /* mano abierta (conjuro): origen en el centro de la palma, muñeca hacia -y, dedos en abanico hacia +y, pulgar hacia +x */
+  const palm = dk => part([-7.5, -6.5, 8.5, 9.5], x => {
+    const fin = (bx, by, a, l, w) => {
+      x.save(); x.translate(bx, by); x.rotate(a);
+      const d = `M${-w / 2},-.6 L${w / 2},-.6 L${w / 2},${l - w / 2} Q${w / 2},${l} 0,${l} Q${-w / 2},${l} ${-w / 2},${l - w / 2} Z`;
+      hcel(x, d, ST[3], [[.55, 0, ST[2]], [1.25, 0, ST[1]]]); hlin(x, d, ST[4], .5); hlin(x, `M${-w / 2},${l * .5} L${w / 2},${l * .5}`, ST[4], .45);
+      x.restore();
+    };
+    fin(3.2, -1.6, -1.05, 5.4, 2.2);                                                    /* pulgar */
+    fin(-3.2, .2, .34, 5.2, 1.95); fin(-1.1, .8, .12, 6.5, 2); fin(1.05, .8, -.1, 6.9, 2); fin(3, .3, -.32, 5.9, 1.95);
+    const pm = 'M-3.3,-4.6 Q0,-5.8 3.3,-4.6 C4.6,-3.4 5,-1 4.5,1 Q0,2.6 -4.5,1 C-5,-1 -4.6,-3.4 -3.3,-4.6 Z';
+    hcel(x, pm, ST[3], [[1.3, -.3, ST[2]], [4.3, -.6, ST[1]]], () => hfil(x, 'M2.5,-4.2 C3.5,-3.2 3.9,-1.6 3.7,0 L2.8,0 C3,-1.6 2.8,-3 1.9,-4 Z', ST[0]));
+    hlin(x, pm, ST[4], .5); trim(x, 'M-3.3,-4.6 Q0,-5.8 3.3,-4.6', .8);
+    hdot(x, 0, -1.4, 1.5, GD); hdot(x, 0, -1.4, 1.1, TEALD); hdot(x, .15, -1.55, .75, TEAL); hdot(x, -.3, -1.9, .3, '#fff');
+  }, dk);
   /* hombrera: origen en la articulación del hombro, +y hacia el brazo; cúpula + dos láminas */
   const pauld = dk => part([-9.5, -9, 9.5, 12.5], x => {
     const lame = (y0, hw, h) => {
@@ -304,7 +322,7 @@ function heroSprites() {
     hfil(x, 'M4.5,-.6 Q5.6,-.5 6.4,0 L6.1,.6 Q5.4,.2 4.4,.1 Z M7,.4 Q8,.7 8.8,1.3 L8.5,1.8 Q7.8,1.3 6.9,1 Z', ST[0]);
     hfil(x, 'M-4.8,-1.8 L4.6,-1.8 L4.8,.4 L-4.9,.4 Z', GD); hcel(x, 'M-4.5,-1.4 L4.3,-1.4 L4.5,.05 L-4.6,.05 Z', GM, [[0, -.7, GOLD]]);
   }, dk);
-  for (const [n, fn] of [['arm', arm], ['fore', fore], ['couter', couter], ['hand', hand], ['pauld', pauld], ['thigh', thigh], ['shin', shin], ['foot', foot]]) { S[n] = fn(0); S[n + 'D'] = fn(1); }
+  for (const [n, fn] of [['arm', arm], ['fore', fore], ['couter', couter], ['hand', hand], ['palm', palm], ['pauld', pauld], ['thigh', thigh], ['shin', shin], ['foot', foot]]) { S[n] = fn(0); S[n + 'D'] = fn(1); }
   /* escarcela: tres láminas colgantes */
   S.tasset = part([-7, -3, 7, 17], x => {
     for (let i = 2; i >= 0; i--) {

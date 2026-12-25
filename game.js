@@ -60,7 +60,7 @@ document.querySelectorAll('[data-k]').forEach(b => {
 /* ---------- jugadora ---------- */
 const P = { x: 200, y: GY, vx: 0, vy: 0, face: 1, state: 'idle', st_t: 0, time: 0, runT: 0, hp: 200, max: 200, dhp: 200, fury: 0, pot: 3, potMax: 3, inv: 0, onG: true, jumps: 0, airDash: false, dashCd: 0, atkN: 0, atkDur: .3, atkHit: null, buffer: false, lastN: 0, since: 9, counterT: 0, dmgMul: 1, furyMul: 1, parryWin: .17, skills: [true, false, false], up: [], anima: 0, combo: 0, comboT: 0, best: 0, scarf: [], hair: [], cape: [], landT: 0, trail: [], solar: 0, arcDone: false, castDone: false, chargeT: 0, atkK: 1, buf: null, bufT: 0, buf2: null, buf2T: 0, airN: 0, jumpT: 9, trail2: [], lunged: false, hitAny: false, lbl: false, cFull: false, plunged: false, rsUsed: false, afUsed: false, rising: false, glide: 0, hitK: -1, rsG: 1200 };
 // al salir de un ataque hacia reposo o caída, la pulsación en espera que no llegó a salir vuelve a la entrada: saldrá en cuanto pueda (p. ej. al aterrizar)
-function pset(s) { if (s !== 'atk') { const h = P.q && P.q[0]; if (h && P.state === 'atk' && (s === 'idle' || s === 'fall') && G.rt - h.t <= BUF) KP[h.k[h.k.length - 1]] = h.t; P.buf = null; if (P.q) P.q.length = 0; } P.state = s; P.st_t = 0; }
+function pset(s) { if (s !== 'atk') { const h = P.q && P.q[0]; if (h && P.state === 'atk' && (s === 'idle' || s === 'fall') && G.rt - h.t <= BUF) KP[h.k[h.k.length - 1]] = h.t; P.buf = null; if (P.q) P.q.length = 0; } P.state = s; P.st_t = 0; P.stopV = 0; }
 function initChains() { P.poS = null; P.cape = []; for (let i = 0; i < 8; i++) P.cape.push({ x: P.x - i * 4, y: P.y - 100 + i * 9, px: P.x - i * 4, py: P.y - 100 + i * 9 }); P.scarf = []; P.hair = []; for (let i = 0; i < 9; i++) P.scarf.push({ x: P.x - i * 6, y: P.y - 90, px: P.x - i * 6, py: P.y - 90 }); for (let i = 0; i < 13; i++) P.hair.push({ x: P.x - i * 5, y: P.y - 110, px: P.x - i * 5, py: P.y - 110 }); }
 const appr = (v, t, d) => v < t ? Math.min(t, v + d) : Math.max(t, v - d);
 
@@ -304,7 +304,7 @@ function updatePlayer(dt) {
       else if (took('S1')) skill(0); else if (took('S2')) skill(1); else if (took('S3')) skill(2);
       if (took('P')) { if (P.pot > 0 && P.hp < P.max) { P.pot--; P.hp = Math.min(P.max, P.hp + 90); sfx.heal(); glows(P.x, P.y - 60, 26, '140,255,190', 160, 1.1); pop(P.x, P.y - 150, '+90', '#9fffc0', 22); } }
     }
-    if (P.state === s) { const ns = P.onG ? (Math.abs(P.vx) > 40 ? 'run' : 'idle') : (P.vy < 0 ? 'jump' : 'fall'); if (ns !== s) { if (ns === 'run' && s === 'idle' && P.st_t > .25) P.runT = .035; pset(ns); } }
+    if (P.state === s) { const ns = P.onG ? (Math.abs(P.vx) > 40 ? 'run' : 'idle') : (P.vy < 0 ? 'jump' : 'fall'); if (ns !== s) { if (ns === 'run' && s === 'idle' && P.st_t > .25) P.runT = .035; const brk = ns === 'idle' && s === 'run' && P.st_t > .18; pset(ns); P.stopV = brk ? 1 : 0; } }
     if (P.state === 'run') { P.runT += dt * clamp(Math.abs(P.vx) / 390, .45, 1.1); if (Math.random() < dt * 9) leaves(P.x - P.face * 10, P.y, 1, 150, 1); if (Math.random() < dt * 8) dust(P.x - P.face * 14, GY, 1, 70, -P.face, .6); }
   }
   else if (s === 'guard') { if (P.onG) P.vx = appr(P.vx, 0, dt * 3000); if (tryDash()) { } else if (tryAtk()) { } else if (!K.G && P.st_t > .18) pset('idle'); }

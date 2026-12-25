@@ -123,18 +123,28 @@ function spStance(p) {
 }
 /* descanso erguido (tras un momento quieta): contrapposto, peso en la pierna de atrás, rodilla de delante suelta sobre la punta, una mano en el mango a la altura de la cadera
    y la otra en la cintura; la losa se queda con la punta en el suelo, girada a medias de canto para no taparla */
-const tall0 = () => spRest(sp({ hx: -3, hy: -57.5, ln: .07, bd: -.2, tw: .14, flx: -7, pl: 0, frx: 9, pr: .55, nk: -.05, two: 0, nx: 5, ny: 28.5, bx: 3, by: 25, ed: -.62 }));
+const tall0 = () => spRest(sp({ hx: -.5, hy: -57.6, ln: .045, bd: -.1, tw: .1, flx: -8.5, pl: 0, frx: 7.5, pr: 0, nk: -.04, two: 0, nx: 4, ny: 28, bx: 3, by: 25, ed: -.62 }));
+/* de pie en equilibrio: los dos pies planos y algo escalonados, el centro de gravedad cae entre ellos; el peso pasa despacio de una pierna a la otra (la cadera va sobre la que carga
+   y el tronco compensa al revés), la rodilla de la pierna libre se suelta */
 function spTall(p) {
-  const t = p.time, br = Math.sin(t * 2), b2 = Math.sin(t * 2 - 1), sw = Math.sin(t * .62 + .6), s3 = Math.sin(t * 1.1 + 2);
-  return sp({ hx: -3 + 1.5 * sw, hy: -57.5 + .8 * br, ln: .07 + .022 * b2 + .012 * sw, bd: -.2 - .028 * br, tw: .14 + .06 * sw, flx: -7, pl: 0, frx: 9, pr: .55 + .08 * sw, nk: -.05 + .03 * b2 + .045 * s3, two: 0, nx: 5 + .8 * sw, ny: 28.5 + .9 * b2, bx: 3 - .6 * sw, by: 25 + .7 * b2, ed: -.62 });
+  const t = p.time, br = Math.sin(t * 2), b2 = Math.sin(t * 2 - 1), sw = Math.sin(t * .55 + .6), s3 = Math.sin(t * 1.1 + 2);
+  return sp({ hx: -.5 + 2.6 * sw, hy: -57.6 + .7 * br + .5 * Math.abs(sw), ln: .045 - .03 * sw + .018 * b2, bd: -.1 - .025 * br, tw: .1 + .05 * sw, flx: -8.5, pl: .1 * Math.max(0, sw), frx: 7.5, pr: .12 * Math.max(0, -sw), nk: -.04 + .03 * b2 + .04 * s3, two: 0, nx: 4 - .8 * sw, ny: 28 + .9 * b2, bx: 3 - .6 * sw, by: 25 + .7 * b2, ed: -.62 });
+}
+/* frenada: el pie de delante se clava plano por delante del cuerpo, las rodillas ceden y el centro de gravedad queda DETRÁS de ese pie (es lo que la frena);
+   luego el pie de atrás da un paso corto para juntarse y se levanta sobre los dos */
+const brake0 = () => sp({ hx: -1, hy: -51.5, ln: .13, bd: .02, tw: -.1, flx: -17, pl: .55, frx: 15, pr: 0, nk: -.1, two: 0, nx: 2, ny: 25, bx: 9, by: 21, ed: -.62 });
+function spStop(p, T) {
+  const t = p.st_t, q = sst(.1, .4, t), S = spMix(brake0(), T, eio(sst(.06, .46, t)));
+  S.flx = lerp(-17, T.flx, eio(q)); S.fly = -4.5 * Math.sin(Math.PI * q); S.pl = lerp(.55, T.pl, q) + .3 * Math.sin(Math.PI * q);
+  S.frx = lerp(15, T.frx, eio(sst(.3, .6, t))); S.hy += 1.2 * Math.sin(Math.PI * sst(.4, .75, t)); return S;
 }
 /* parada: siempre de pie. La estocada baja sólo se mantiene un momento si acaba de pelear (since = tiempo desde el último golpe).
    Al frenar, el tronco se va hacia atrás (frena con los talones) y luego se asienta en vertical */
 function upK(p) { return sst(.75, 1.35, p.since === undefined ? 9 : p.since); }
 function spIdleH(p) {
   const k = upK(p); if (!(k > 0)) return spStance(p);
-  const S = spMix(spStance(p), spTall(p), k), br = clamp(Math.abs(p.vx || 0) / 390, 0, 1) * sst(0, .06, p.st_t);
-  S.ln -= .2 * br; S.hx -= 3 * br; S.hy += 2.5 * br; S.nk += .1 * br; return spRest(S);
+  let T = spTall(p); if (p.stopV > 0 && p.st_t < .8) T = spStop(p, T);
+  return spRest(spMix(spStance(p), T, k));
 }
 /* carga: se enrosca sobre la pierna de atrás, la de delante estirada en punta; la losa se despega del suelo y tiembla */
 const charge0 = () => sp({ hx: -7, hy: -47, ln: .3, bd: -.2, tw: -.75, frx: 20, pr: .5, flx: -20, pl: 0, nk: -.2, nx: -14, ny: 16, sa: Math.PI + .32, ed: 1 });

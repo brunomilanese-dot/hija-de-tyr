@@ -601,7 +601,7 @@ function initAmb() {
   for (let i = 0; i < 70; i++) { const z = i % 3 === 0 ? 1 : 0; amb.push(TH.id === 2 ? { k: i % 2 ? 'shard' : 'mote', x: r() * W, y: r() * H, vx: -10 - r() * 20, vy: -(14 + r() * 40), rot: r() * 6, vr: (r() - .5) * 2, s: 3 + r() * 5 + z * 3, z } : { k: i % 4 === 3 ? 'mote' : 'leaf', x: r() * W, y: r() * H, vx: -(40 + r() * 70), vy: 36 + r() * 60, rot: r() * 6, vr: (r() - .5) * 5, s: 5 + r() * 6 + z * 6, z, col: TH.leaf[2 + (r() * 4 | 0)], ph: r() * 6 }); }
 }
 function startAct(i, atBoss) {
-  G.act = i; TH = buildTheme(i); enemies = []; projs = []; haz = []; fx = []; parts = []; texts = []; queue = []; decals = []; boss = null; G.lock = null; G.goT = 0; G.slow = 0; G.hitstop = 0; G.shake = 0;
+  G.act = i; TH = buildTheme(i); enemySprites(i); enemies = []; projs = []; haz = []; fx = []; parts = []; texts = []; queue = []; decals = []; boss = null; G.lock = null; G.goT = 0; G.slow = 0; G.hitstop = 0; G.shake = 0;
   const n = WAVES[i].length; G.enc = WAVES[i].map((w, k) => ({ x: 1150 + k * 1250, w, done: !!atBoss, active: false })); G.enc.forEach((e, k) => e.x = W / 2 + 520 + k * (W + 60)); G.AW = W + 420; G.bx0 = W / 2 + 520 + n * (W + 60) - W / 2 + 200; G.L = G.bx0 + G.AW; G.reached = !!atBoss;
   Object.assign(P, { hp: P.max, dhp: P.max, pot: P.potMax, fury: Math.max(P.fury, 40), x: atBoss ? G.bx0 + 140 : 180, y: GY, vx: 0, vy: 0, inv: 0, face: 1, counterT: 0, combo: 0, onG: true, trail: [], trail2: [], solar: 0, chargeT: 0, buf: null, q: [], airN: 0, lastN: 0, since: 9, jumpT: 9, rsUsed: false, afUsed: false, rising: false, glide: 0, jumps: 0, landT: 0 }); pset('idle'); G.look = 90;
   G.cam = clamp(P.x - 500, 0, G.L - W); initAmb(); initChains(); G.mode = 'play'; setMusic('explore', i); G.banner = { t: 0, title: TH.title, sub: TH.sub }; G.hintT = i === 0 && !atBoss ? 20 : 0; snap();
@@ -1093,7 +1093,7 @@ function frame(ts) {
 }
 function boot(d) {
   d = d || {}; if (d.up) for (const id of d.up) { const b = BLESS.find(x => x.id === id); if (b) { b.f(); P.up.push(id); } } if (d.sk) P.skills = d.sk; G.startAct = d.act | 0;
-  fit(); TH = buildTheme(0); initAmb(); initChains(); document.getElementById('load').remove(); requestAnimationFrame(frame);
+  fit(); TH = buildTheme(0); enemySprites(0); initAmb(); initChains(); document.getElementById('load').remove(); requestAnimationFrame(frame);
 }
 const go = () => { const h = window.claude && window.claude.hot; if (h && h.ready) h.ready(boot); else boot(h && h.data); };
 (document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 20px Cinzel'), document.fonts.load('500 20px "Cormorant Garamond"')]), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).then(() => setTimeout(go, 30), () => setTimeout(go, 30));

@@ -128,10 +128,13 @@ function spTall(p) {
   const t = p.time, br = Math.sin(t * 2), b2 = Math.sin(t * 2 - 1), sw = Math.sin(t * .62 + .6), s3 = Math.sin(t * 1.1 + 2);
   return sp({ hx: -3 + 1.5 * sw, hy: -57.5 + .8 * br, ln: .07 + .022 * b2 + .012 * sw, bd: -.2 - .028 * br, tw: .14 + .06 * sw, flx: -7, pl: 0, frx: 9, pr: .55 + .08 * sw, nk: -.05 + .03 * b2 + .045 * s3, two: 0, nx: 5 + .8 * sw, ny: 28.5 + .9 * b2, bx: 3 - .6 * sw, by: 25 + .7 * b2, ed: -.62 });
 }
-const T_UP0 = 1.05, T_UP1 = 2.0;
+/* parada: siempre de pie. La estocada baja sólo se mantiene un momento si acaba de pelear (since = tiempo desde el último golpe).
+   Al frenar, el tronco se va hacia atrás (frena con los talones) y luego se asienta en vertical */
+function upK(p) { return sst(.75, 1.35, p.since === undefined ? 9 : p.since); }
 function spIdleH(p) {
-  const k = eio(clamp((p.st_t - T_UP0) / (T_UP1 - T_UP0), 0, 1)); if (!(k > 0)) return spStance(p);
-  const S = spMix(spStance(p), spTall(p), k); S.hy -= 1.6 * Math.sin(Math.PI * k); S.bd -= .05 * Math.sin(Math.PI * k); return spRest(S);
+  const k = upK(p); if (!(k > 0)) return spStance(p);
+  const S = spMix(spStance(p), spTall(p), k), br = clamp(Math.abs(p.vx || 0) / 390, 0, 1) * sst(0, .06, p.st_t);
+  S.ln -= .2 * br; S.hx -= 3 * br; S.hy += 2.5 * br; S.nk += .1 * br; return spRest(S);
 }
 /* carga: se enrosca sobre la pierna de atrás, la de delante estirada en punta; la losa se despega del suelo y tiembla */
 const charge0 = () => sp({ hx: -7, hy: -47, ln: .3, bd: -.2, tw: -.75, frx: 20, pr: .5, flx: -20, pl: 0, nk: -.2, nx: -14, ny: 16, sa: Math.PI + .32, ed: 1 });
@@ -148,29 +151,36 @@ function spReady(p) {
 }
 /* pie en carrera (sobre la punta): fase 0 = contacto; devuelve [x, y, cabeceo]. El apoyo recorre 55.6 u en el 38 % del ciclo = 390 px/s (velocidad de carrera): el pie no patina.
    El vuelo sale y llega con la velocidad del apoyo (sin tirón), con el talón recogido atrás y la punta estirada */
+const R_ON = 21, R_OFF = -34.6;   /* apoyo casi bajo el cuerpo y empuje largo atrás (55.6 u) */
 function runFoot(ph) {
   ph -= Math.floor(ph); const ST = .38;
-  if (ph < ST) { const k = ph / ST; return [lerp(27, -28.6, k), 0, k < .4 ? lerp(.34, .14, sst(0, .4, k)) : lerp(.14, .98, Math.pow((k - .4) / .6, 1.35))]; }
-  const k = (ph - ST) / (1 - ST), k2 = k * k, k3 = k2 * k, m0 = -90.7, m1 = -52;
-  return [(2 * k3 - 3 * k2 + 1) * -28.6 + (k3 - 2 * k2 + k) * m0 + (-2 * k3 + 3 * k2) * 27 + (k3 - k2) * m1, -13 * Math.sin(Math.PI * Math.pow(k, .5)), k < .18 ? lerp(.98, 1.06, sst(0, .18, k)) : lerp(1.06, .34, sst(.18, .72, k))];
+  if (ph < ST) { const k = ph / ST; return [lerp(R_ON, R_OFF, k), 0, k < .4 ? lerp(.2, .1, sst(0, .4, k)) : lerp(.1, 1.08, Math.pow((k - .4) / .6, 1.4))]; }
+  const k = (ph - ST) / (1 - ST), k2 = k * k, k3 = k2 * k, m0 = -90.7, m1 = -60;
+  return [(2 * k3 - 3 * k2 + 1) * R_OFF + (k3 - 2 * k2 + k) * m0 + (-2 * k3 + 3 * k2) * R_ON + (k3 - k2) * m1, -15 * Math.sin(Math.PI * Math.pow(k, .55)), k < .2 ? lerp(1.08, 1.2, sst(0, .2, k)) : lerp(1.2, .2, sst(.2, .8, k))];
 }
-/* carrera con la losa a rastras, a una mano: pasos ligeros de puntillas, la cadera se mece, el torso apenas sube y baja, el brazo libre acompaña y la hoja rebota detrás con retraso.
-   kv = velocidad real / velocidad de carrera: al arrancar y al frenar la zancada crece y mengua con ella (sale de la guardia y vuelve a ella) */
+/* esqueleto en carrera, igual que un cuerpo real:
+   · la cadera baja al cargar el peso (mitad del apoyo) y sube en el vuelo; · el tronco cae hacia delante desde el tobillo, más al arrancar y menos a velocidad constante;
+   · en cada apoyo el tórax cede un poco y se recupera; · los hombros giran al revés que la cadera y el brazo libre va con la pierna contraria;
+   · el brazo del espadón va estirado atrás, tirando de la hoja */
+function runBody(p) {
+  const ph = p.runT * 13 / TAU, c1 = Math.cos((ph - .04) * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .19) * 2 * TAU), b2 = Math.cos((ph - .25) * 2 * TAU), go = 1 - sst(.05, .5, p.st_t);
+  return { ph, c1, s1, b, n: runFoot(ph), f: runFoot(ph + .5), o: { hx: .8 * s1, hy: -52.6 + 2.3 * b, ln: .33 + .16 * go + .03 * b2, bd: .03 + .05 * b2, nk: -.25 - .1 * go - .06 * b2, sq: 1 - .012 * b, ap: 0 } };
+}
 function spRunH(p) {
-  const ph = p.runT * 13 / TAU, c1 = Math.cos(ph * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .1) * 2 * TAU), n = runFoot(ph), f = runFoot(ph + .5);
-  const S = sp({ hx: 1 + .8 * s1, hy: -51.5 + 1.1 * b, ln: .57 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: .02 + .02 * b, tw: -.1 - .24 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.36 - .01 * b, sq: 1 - .012 * b,
-    two: 0, nx: -9 - 2.2 * c1, ny: 24.5 + 1.2 * b, bx: 5 + 13 * c1, by: 22.5 - 3.5 * c1 * c1 - 1.5 * c1, op: .4 });
+  const { ph, c1, b, n, f, o } = runBody(p);
+  const S = sp(Object.assign(o, { tw: -.22 - .3 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
+    two: 0, nx: -20 - 2.4 * c1, ny: 20.5 + 1.2 * b, bx: 5 + 15 * c1, by: 20 - 6 * c1 * c1 - 2.5 * c1, op: .4 }));
   spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += .1 * k * k; return S;
 }
 function spRunL(p) {
-  const ph = p.runT * 13 / TAU, c1 = Math.cos(ph * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .1) * 2 * TAU), n = runFoot(ph), f = runFoot(ph + .5);
-  return sp({ hx: 1 + .8 * s1, hy: -52 + 1.1 * b, ln: .54 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: .02 + .02 * b, tw: -.34 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.31 - .01 * b, sq: 1 - .012 * b,
-    two: 0, wm: 1, nx: 0 - 15 * c1, ny: 21 + 3 * c1 - 2 * c1 * c1, bx: 4 + 14 * c1, by: 21 - 3 * c1 - 2 * c1 * c1, ka: 2.35 - .35 * c1, kb: 2.35 + .35 * c1, ea: -1, eb: -1, sa: 2.45 });
+  const { c1, n, f, o } = runBody(p);
+  return sp(Object.assign(o, { tw: -.36 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
+    two: 0, wm: 1, nx: 0 - 15 * c1, ny: 21 + 3 * c1 - 2 * c1 * c1, bx: 4 + 14 * c1, by: 21 - 3 * c1 - 2 * c1 * c1, ka: 2.35 - .35 * c1, kb: 2.35 + .35 * c1, ea: -1, eb: -1, sa: 2.45 }));
 }
 const runK = p => sst(.04, .92, clamp(Math.abs(p.vx || 0) / 390, 0, 1));
 function spRun(p, lk) {
   const k = runK(p); let S = lk > 0 ? spMix(spRunH(p), spRunL(p), lk) : spRunH(p);
-  if (k < 1) { const I = lk > 0 ? spMix(spStance(p), spReady(p), lk) : spStance(p); S = spMix(I, S, k); S.ap = k; if (lk < .5) spRest(S); }
+  if (k < 1) { const H = spMix(spStance(p), spTall(p), sst(.75, 1.35, p.since === undefined ? 9 : p.since)), I = lk > 0 ? spMix(H, spReady(p), lk) : H; S = spMix(I, S, k); S.ap = k; if (lk < .5) spRest(S); }
   return S;
 }
 /* aire: sube estirada (rodilla cercana arriba, la otra pierna larga y en punta), flota en lo alto con las dos recogidas y la espalda arqueada,

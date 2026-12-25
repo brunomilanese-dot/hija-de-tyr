@@ -152,19 +152,19 @@ function runFoot(ph) {
   ph -= Math.floor(ph); const ST = .38;
   if (ph < ST) { const k = ph / ST; return [lerp(27, -28.6, k), 0, k < .4 ? lerp(.34, .14, sst(0, .4, k)) : lerp(.14, .98, Math.pow((k - .4) / .6, 1.35))]; }
   const k = (ph - ST) / (1 - ST), k2 = k * k, k3 = k2 * k, m0 = -90.7, m1 = -52;
-  return [(2 * k3 - 3 * k2 + 1) * -28.6 + (k3 - 2 * k2 + k) * m0 + (-2 * k3 + 3 * k2) * 27 + (k3 - k2) * m1, -24 * Math.sin(Math.PI * Math.pow(k, .66)) * (1 - .22 * k), k < .28 ? lerp(.98, 1.2, sst(0, .28, k)) : lerp(1.2, .34, sst(.28, 1, k))];
+  return [(2 * k3 - 3 * k2 + 1) * -28.6 + (k3 - 2 * k2 + k) * m0 + (-2 * k3 + 3 * k2) * 27 + (k3 - k2) * m1, -13 * Math.sin(Math.PI * Math.pow(k, .5)), k < .18 ? lerp(.98, 1.06, sst(0, .18, k)) : lerp(1.06, .34, sst(.18, .72, k))];
 }
 /* carrera con la losa a rastras, a una mano: pasos ligeros de puntillas, la cadera se mece, el torso apenas sube y baja, el brazo libre acompaña y la hoja rebota detrás con retraso.
    kv = velocidad real / velocidad de carrera: al arrancar y al frenar la zancada crece y mengua con ella (sale de la guardia y vuelve a ella) */
 function spRunH(p) {
   const ph = p.runT * 13 / TAU, c1 = Math.cos(ph * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .1) * 2 * TAU), n = runFoot(ph), f = runFoot(ph + .5);
-  const S = sp({ hx: 1 + .8 * s1, hy: -50 + 1.3 * b, ln: .4 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: -.18 + .02 * b, tw: -.1 - .24 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.26 - .01 * b, sq: 1 - .012 * b,
+  const S = sp({ hx: 1 + .8 * s1, hy: -51.5 + 1.1 * b, ln: .34 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: -.18 + .02 * b, tw: -.1 - .24 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.26 - .01 * b, sq: 1 - .012 * b,
     two: 0, nx: -9 - 2.2 * c1, ny: 24.5 + 1.2 * b, bx: 5 + 13 * c1, by: 22.5 - 3.5 * c1 * c1 - 1.5 * c1, op: .4 });
   spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += .1 * k * k; return S;
 }
 function spRunL(p) {
   const ph = p.runT * 13 / TAU, c1 = Math.cos(ph * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .1) * 2 * TAU), n = runFoot(ph), f = runFoot(ph + .5);
-  return sp({ hx: 1 + .8 * s1, hy: -51 + 1.3 * b, ln: .36 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: -.18 + .02 * b, tw: -.34 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.22 - .01 * b, sq: 1 - .012 * b,
+  return sp({ hx: 1 + .8 * s1, hy: -52 + 1.1 * b, ln: .32 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: -.18 + .02 * b, tw: -.34 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.22 - .01 * b, sq: 1 - .012 * b,
     two: 0, wm: 1, nx: 0 - 15 * c1, ny: 21 + 3 * c1 - 2 * c1 * c1, bx: 4 + 14 * c1, by: 21 - 3 * c1 - 2 * c1 * c1, ka: 2.35 - .35 * c1, kb: 2.35 + .35 * c1, ea: -1, eb: -1, sa: 2.45 });
 }
 const runK = p => sst(.04, .92, clamp(Math.abs(p.vx || 0) / 390, 0, 1));

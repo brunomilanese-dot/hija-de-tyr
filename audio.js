@@ -100,6 +100,16 @@ function auTick() {
 }
 const sfx = {
   ok() { return AU.ctx && AU.ctx.state === 'running'; },
+  // --- heroína: ligero (hojas gemelas) / pesado (espadón) / carga ---
+  light(i) { if (!this.ok()) return; const t = AU.ctx.currentTime, f = [2300, 2700, 2500, 1900][(i | 0) % 4]; noise(t, .085, .24, { f, f2: f * 2.6, q: 2.6 }); tone('triangle', f * .9, t, .045, .04, { glide: f * 1.7, dest: AU.sfx }); },
+  heavy(n) { if (!this.ok()) return; const t = AU.ctx.currentTime, b = n === 7 ? 1.35 : n === 6 ? .85 : 1; noise(t, .34, .5, { f: 240 * b, f2: 2600 * b, q: 1.1 }); tone('sine', 150 * b, t, .3, .2, { glide: n === 7 ? 420 : 58, dest: AU.sfx }); },
+  charge() { if (!this.ok()) return; const t = AU.ctx.currentTime; tone('sawtooth', 82, t, .42, .09, { glide: 190, dest: AU.sfx, lp: 800, att: .08 }); noise(t, .4, .1, { f: 260, f2: 1500, q: 2.2, att: .1 }); },
+  chargeFull() { if (!this.ok()) return; const t = AU.ctx.currentTime; [[1320, .16], [1980, .11], [2640, .07]].forEach(([f, v], i) => tone('sine', f, t + i * .035, .55, v, { dest: AU.sfx, send: 1 })); noise(t, .12, .22, { f: 5200, q: .8 }); },
+  release(k) { if (!this.ok()) return; const t = AU.ctx.currentTime, v = .55 + .45 * (k || 0); noise(t, .5, .6 * v, { f: 190, f2: 5200, q: .8 }); tone('sine', 112, t, .6, .7 * v, { glide: 30, dest: AU.sfx }); tone('sawtooth', 440, t, .3, .13 * v, { glide: 110, dest: AU.sfx, lp: 2000, send: 1 }); },
+  cut(i) { if (!this.ok()) return; const t = AU.ctx.currentTime; noise(t, .055, .36, { f: 5400, f2: 2600, q: 1.3 }); tone('square', 640 + 70 * ((i | 0) % 4), t, .05, .1, { glide: 300, dest: AU.sfx, lp: 3400 }); },
+  smash(h) { if (!this.ok()) return; const t = AU.ctx.currentTime; noise(t, .2, .6, { f: 1900, f2: 210, q: .7 }); tone('square', 112, t, .14, .26, { glide: 40, dest: AU.sfx, lp: 900 }); tone('sine', h ? 64 : 76, t, h ? .46 : .36, .7, { glide: 27, dest: AU.sfx }); },
+  launch() { if (!this.ok()) return; const t = AU.ctx.currentTime; tone('triangle', 300, t, .26, .18, { glide: 1350, dest: AU.sfx, send: 1 }); noise(t, .22, .28, { f: 700, f2: 5200, q: 1.4 }); },
+  slam() { if (!this.ok()) return; const t = AU.ctx.currentTime; tone('sine', 118, t, .3, .55, { glide: 34, dest: AU.sfx }); noise(t, .22, .42, { f: 480, f2: 90, q: .6, type: 'lowpass' }); },
   slash(n) { if (!this.ok()) return; const t = AU.ctx.currentTime, big = n === 3 || n === 6; noise(t, big ? .26 : .16, big ? .5 : .34, { f: big ? 900 : 1500, f2: big ? 5200 : 6000, q: 1.6 }); },
   hit(h) { if (!this.ok()) return; const t = AU.ctx.currentTime; noise(t, .11, .5, { f: 2600, f2: 500, q: .8 }); tone('square', h ? 120 : 190, t, .09, .22, { glide: 50, dest: AU.sfx, lp: 1400 }); if (h) tone('sine', 82, t, .26, .5, { glide: 34, dest: AU.sfx }); },
   parry() { if (!this.ok()) return; const t = AU.ctx.currentTime; for (const [f, v] of [[1870, .22], [2790, .16], [4120, .1], [5330, .07], [987, .12]]) tone('sine', f, t, .7, v, { dest: AU.sfx, send: 1 }); noise(t, .05, .5, { f: 6000, q: .5 }); },

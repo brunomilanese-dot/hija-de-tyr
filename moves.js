@@ -10,18 +10,18 @@
    launch (velocidad vertical que da a enemigos pequeños; 0 = no lanza), big (golpe pesado: más pausa de impacto y temblor)
    Los ids y nombres de campo NO deben cambiar; los números sí se pueden ajustar. */
 const MOVES = {
-  1:  { key: 'L1', w: 'light', air: false, dur: .22, hit: [.22, .60], dmg: 7,  post: 3,  reach: 118, step: 190, launch: 0,   big: false, desc: 'corte rápido con la hoja derecha' },
-  2:  { key: 'L2', w: 'light', air: false, dur: .22, hit: [.22, .60], dmg: 7,  post: 3,  reach: 118, step: 190, launch: 0,   big: false, desc: 'revés con la hoja izquierda' },
-  3:  { key: 'L3', w: 'light', air: false, dur: .24, hit: [.22, .62], dmg: 9,  post: 4,  reach: 126, step: 230, launch: 0,   big: false, desc: 'estocada doble avanzando' },
-  4:  { key: 'L4', w: 'light', air: false, dur: .34, hit: [.25, .60], dmg: 14, post: 6,  reach: 140, step: 300, launch: 0,   big: false, desc: 'cruce de las dos hojas (remate ligero)' },
-  5:  { key: 'H1', w: 'heavy', air: false, dur: .62, hit: [.42, .66], dmg: 34, post: 16, reach: 210, step: 320, launch: 0,   big: true,  desc: 'tajo horizontal amplio: el espadón viene arrastrado desde atrás' },
-  6:  { key: 'H2', w: 'heavy', air: false, dur: .72, hit: [.45, .68], dmg: 46, post: 22, reach: 200, step: 260, launch: 0,   big: true,  desc: 'golpe vertical por encima de la cabeza que se clava en el suelo' },
-  7:  { key: 'HL', w: 'heavy', air: false, dur: .56, hit: [.34, .60], dmg: 26, post: 14, reach: 170, step: 180, launch: 900, big: true,  desc: 'tajo ascendente que lanza al enemigo al aire (lanzador)' },
-  8:  { key: 'HC', w: 'heavy', air: false, dur: .70, hit: [.22, .50], dmg: 70, post: 34, reach: 250, step: 420, launch: 0,   big: true,  desc: 'golpe cargado: se suelta tras mantener pesado; gran arco y onda en el suelo' },
-  9:  { key: 'AL1', w: 'light', air: true, dur: .20, hit: [.20, .62], dmg: 7,  post: 3,  reach: 120, step: 0,   launch: 0,   big: false, desc: 'corte aéreo 1' },
-  10: { key: 'AL2', w: 'light', air: true, dur: .20, hit: [.20, .62], dmg: 7,  post: 3,  reach: 120, step: 0,   launch: 0,   big: false, desc: 'corte aéreo 2' },
-  11: { key: 'AL3', w: 'light', air: true, dur: .30, hit: [.22, .62], dmg: 12, post: 5,  reach: 136, step: 0,   launch: 0,   big: false, desc: 'giro aéreo con las dos hojas' },
-  12: { key: 'AH', w: 'heavy', air: true, dur: 9,   hit: [0, 1],     dmg: 30, post: 14, reach: 110, step: 0,   launch: 0,   big: true,  desc: 'caída en picada con el espadón hacia abajo; termina al tocar el suelo con impacto en área' },
-  13: { key: 'CT', w: 'heavy', air: false, dur: .56, hit: [.20, .56], dmg: 78, post: 28, reach: 226, step: 640, launch: 0,   big: true,  desc: 'contragolpe tras parada perfecta: rueda completa del espadón' }
+  1:  { key: 'L1', w: 'light', air: false, dur: .22, hit: [.22, .60], dmg: 6,  post: 1.5, reach: 118, step: 190, launch: 0,   big: false, desc: 'corte rápido con la hoja derecha' },
+  2:  { key: 'L2', w: 'light', air: false, dur: .22, hit: [.22, .60], dmg: 7,  post: 1.5, reach: 118, step: 190, launch: 0,   big: false, desc: 'revés con la hoja izquierda' },
+  3:  { key: 'L3', w: 'light', air: false, dur: .24, hit: [.22, .62], dmg: 8,  post: 2,  reach: 126, step: 230, launch: 0,   big: false, desc: 'estocada doble avanzando' },
+  4:  { key: 'L4', w: 'light', air: false, dur: .34, hit: [.25, .60], dmg: 13, post: 3,  reach: 140, step: 300, launch: 0,   big: false, desc: 'cruce de las dos hojas (remate ligero)' },
+  5:  { key: 'H1', w: 'heavy', air: false, dur: .62, hit: [.42, .66], dmg: 30, post: 9,  reach: 210, step: 320, launch: 0,   big: true,  desc: 'tajo horizontal amplio: el espadón viene arrastrado desde atrás' },
+  6:  { key: 'H2', w: 'heavy', air: false, dur: .72, hit: [.45, .68], dmg: 40, post: 13, reach: 200, step: 260, launch: 0,   big: true,  desc: 'golpe vertical por encima de la cabeza que se clava en el suelo' },
+  7:  { key: 'HL', w: 'heavy', air: false, dur: .56, hit: [.34, .60], dmg: 22, post: 8,  reach: 170, step: 180, launch: 900, big: true,  desc: 'tajo ascendente que lanza al enemigo al aire (lanzador)' },
+  8:  { key: 'HC', w: 'heavy', air: false, dur: .70, hit: [.22, .50], dmg: 80, post: 30, reach: 250, step: 420, launch: 0,   big: true,  desc: 'golpe cargado: se suelta tras mantener pesado; gran arco y onda en el suelo' },
+  9:  { key: 'AL1', w: 'light', air: true, dur: .20, hit: [.20, .62], dmg: 6,  post: 1.5, reach: 120, step: 0,   launch: 0,   big: false, desc: 'corte aéreo 1' },
+  10: { key: 'AL2', w: 'light', air: true, dur: .20, hit: [.20, .62], dmg: 7,  post: 1.5, reach: 120, step: 0,   launch: 0,   big: false, desc: 'corte aéreo 2' },
+  11: { key: 'AL3', w: 'light', air: true, dur: .30, hit: [.22, .62], dmg: 11, post: 2.5, reach: 136, step: 0,   launch: 0,   big: false, desc: 'giro aéreo con las dos hojas' },
+  12: { key: 'AH', w: 'heavy', air: true, dur: 9,   hit: [0, 1],     dmg: 26, post: 9,  reach: 110, step: 0,   launch: 0,   big: true,  desc: 'caída en picada con el espadón hacia abajo; termina al tocar el suelo con impacto en área' },
+  13: { key: 'CT', w: 'heavy', air: false, dur: .56, hit: [.20, .56], dmg: 74, post: 28, reach: 226, step: 640, launch: 0,   big: true,  desc: 'contragolpe tras parada perfecta: rueda completa del espadón' }
 };
 /* Estado extra: p.state === 'charge' mientras se mantiene pesado en el suelo (p.chargeT = segundos cargando, tope 1.0). */

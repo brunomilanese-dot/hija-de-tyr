@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>La Hija de Týr</title>
-<meta name="claude:search" content="La Hija de Týr es un juego de acción hack and slash 2D de desplazamiento lateral, en español. Controlas a una guerrera con espada que combate criaturas del bosque y tres lobos gigantes (Hati, Sköll y Fenrir) con combos, paradas, esquivas y runas. Tiene fondos pintados de bosque otoñal, atardecer y cielo púrpura, y música generada en el navegador. También se le puede llamar juego de jefes, beat em up o aventura de mitología nórdica.">
+<meta name="claude:search" content="La Hija de Týr es un juego de acción hack and slash 2D de desplazamiento lateral, en español. Controlas a una guerrera que combate criaturas del bosque y tres lobos gigantes (Hati, Sköll y Fenrir) con ataques ligeros de hojas gemelas y pesados de espadón que se encadenan en combos, lanzamientos al aire, golpes cargados, paradas, esquivas y runas. Tiene fondos pintados de bosque otoñal, atardecer y cielo púrpura, y música generada en el navegador. También se le puede llamar juego de jefes, beat em up o aventura de mitología nórdica.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -21,10 +21,12 @@ canvas{width:100%;height:100%;display:block;background:#1c0d07}
 .pad button.t{border-color:rgba(70,236,214,.7);color:#bffff4}
 #pl{left:0;bottom:0;width:40%;height:40%}#pr{right:0;bottom:0;width:50%;height:62%}#pt{right:0;left:0;top:0;height:0}
 #pl{margin-left:calc(env(safe-area-inset-left,0px)*.6)}#pr{margin-right:calc(env(safe-area-inset-right,0px)*.6)}
-#bL,#bR{width:15vmin;height:15vmin;bottom:5vmin}#bL{left:4vmin}#bR{left:22vmin}#bD{width:10vmin;height:10vmin;left:40vmin;bottom:5vmin;font-size:3.4vmin}
-#bA{width:21vmin;height:21vmin;right:4vmin;bottom:5vmin;font-size:7vmin;border-color:#fff0c0}
-#bJ{width:15vmin;height:15vmin;right:28vmin;bottom:4vmin}#bX{width:14vmin;height:14vmin;right:23vmin;bottom:23vmin}#bG{width:14vmin;height:14vmin;right:4vmin;bottom:29vmin}
-#b1,#b2,#b3{width:10.5vmin;height:10.5vmin;font-size:3.6vmin;bottom:46vmin}#b1{right:4vmin}#b2{right:16.5vmin;bottom:42vmin}#b3{right:29vmin;bottom:38vmin}
+#bL,#bR{width:15vmin;height:15vmin;bottom:5vmin}#bL{left:4vmin}#bR{left:22vmin}#bU{width:10vmin;height:10vmin;left:40vmin;bottom:5vmin;font-size:3.6vmin}
+/* pulgar derecho: Ligero en la esquina, Pesado a su lado; encima, en arco, Parar · Esquiva · Salto; arriba las runas */
+#bA{width:19vmin;height:19vmin;right:4vmin;bottom:5vmin;font-size:6.4vmin;border-color:#fff0c0}
+#bH{width:17vmin;height:17vmin;right:25vmin;bottom:4vmin;font-size:6.4vmin;border-color:#ffb864;color:#ffd9a0}
+#bG{width:14vmin;height:14vmin;right:4vmin;bottom:26vmin}#bX{width:14vmin;height:14vmin;right:20vmin;bottom:25vmin}#bJ{width:14vmin;height:14vmin;right:36vmin;bottom:22.5vmin}
+#b1,#b2,#b3{width:10.5vmin;height:10.5vmin;font-size:3.6vmin}#b1{right:4vmin;bottom:43vmin}#b2{right:16.5vmin;bottom:41.5vmin}#b3{right:29vmin;bottom:40vmin}
 #bP,#bS{width:9vmin;height:9vmin;top:calc(2.5vmin + env(safe-area-inset-top,0px)*.5);font-size:3.2vmin}#bP{left:calc(50% - 10vmin)}#bS{left:calc(50% + 1vmin)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -34,10 +36,10 @@ canvas{width:100%;height:100%;display:block;background:#1c0d07}
 <div id="wrap"><div id="stage">
 <canvas id="c" width="1280" height="720"></canvas>
 <div id="load">PINTANDO EL BOSQUE…</div>
-<div class="pad" id="pl"><button id="bL" data-k="L">◀&#xFE0E;</button><button id="bR" data-k="R">▶&#xFE0E;</button><button id="bD" data-k="D" class="t">▼&#xFE0E;</button></div>
+<div class="pad" id="pl"><button id="bL" data-k="L">◀&#xFE0E;</button><button id="bR" data-k="R">▶&#xFE0E;</button><button id="bU" data-k="U" class="t">↑</button></div>
 <div class="pad" id="pr">
 <button id="b1" data-k="S1" class="t">∞<small>Cinta</small></button><button id="b2" data-k="S2" class="t">☾&#xFE0E;<small>Luna</small></button><button id="b3" data-k="S3" class="t">☀&#xFE0E;<small>Sol</small></button>
-<button id="bG" data-k="G">◈<small>Parar</small></button><button id="bX" data-k="X">»<small>Esquiva</small></button><button id="bJ" data-k="J">▲&#xFE0E;<small>Salto</small></button><button id="bA" data-k="A">⚔&#xFE0E;<small>Atacar</small></button>
+<button id="bG" data-k="G">◈<small>Parar</small></button><button id="bX" data-k="X">»<small>Esquiva</small></button><button id="bJ" data-k="J">▲&#xFE0E;<small>Salto</small></button><button id="bH" data-k="H">†<small>Pesado</small></button><button id="bA" data-k="A">⚔&#xFE0E;<small>Ligero</small></button>
 </div>
 <div class="pad" id="pt"><button id="bP" data-k="P" class="t">✚&#xFE0E;<small>Poción</small></button><button id="bS" data-k="PAUSE">Ⅱ</button></div>
 </div></div>

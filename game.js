@@ -1056,10 +1056,17 @@ function rqEval(avg, work) {
 // APP = abierta desde el ícono de la pantalla de inicio (sin barras de ningún tipo). ROT = teléfono en vertical: el juego se gira 90° para llenar igual la pantalla
 const APP = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 let ROT = false; const VP = document.createElement('div'); VP.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;visibility:hidden;pointer-events:none'; document.body.appendChild(VP);
+// Safari acerca la página con toques rápidos o pellizcos aunque se le pida que no: se corta en el origen y, si aun así queda acercada, se devuelve a tamaño real
+const zoomed = () => !!(window.visualViewport && visualViewport.scale > 1.02);
+for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+for (const t of ['touchend', 'pointerup']) document.addEventListener(t, () => auInit());   // iOS sólo deja partir el sonido al levantar el dedo
+function unzoom() { if (!zoomed()) return; const m = document.querySelector('meta[name=viewport]'), c = 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; m.setAttribute('content', c + ',shrink-to-fit=no'); setTimeout(() => { m.setAttribute('content', c); scrollTo(0, 0); refit(); }, 60); }
+if (window.visualViewport) { let zt = 0; visualViewport.addEventListener('resize', () => { clearTimeout(zt); zt = setTimeout(unzoom, 180); }); }
 function fit() {
+  if (zoomed()) { unzoom(); return; }   // con zoom las medidas no son reales
   let pw = innerWidth, ph = innerHeight; if (APP) { pw = Math.max(pw, VP.offsetWidth); ph = Math.max(ph, VP.offsetHeight); }   // desde el ícono, iOS a veces informa un alto menor que el real
   ROT = TOUCH && ph > pw * 1.15; const vw = ROT ? ph : pw, vh = ROT ? pw : ph, wr = document.getElementById('wrap').style; wr.right = wr.bottom = 'auto'; wr.width = pw + 'px'; wr.height = ph + 'px';
-  const asp = vw / Math.max(1, vh), nW = asp >= 16 / 9 ? clamp(Math.round(720 * asp / 2) * 2, 1280, 1920) : 1280, st = document.getElementById('stage'), dpr = window.devicePixelRatio || 1;
+  const asp = vw / Math.max(1, vh), nW = asp >= 16 / 9 ? clamp(Math.round(720 * asp / 2) * 2, 1280, 2200) : 1280, st = document.getElementById('stage'), dpr = window.devicePixelRatio || 1;
   // el escenario se ajusta a píxeles reales enteros para que el lienzo case 1:1 con la pantalla
   const dw = Math.max(1, Math.floor(Math.min(vw, vh * nW / 720) * dpr + 1e-6)), dh = Math.max(1, Math.round(dw * 720 / nW)), cw = dw / dpr, ch = dh / dpr; st.style.width = cw + 'px'; st.style.height = ch + 'px'; st.style.transform = ROT ? 'rotate(90deg)' : '';
   { // márgenes seguros en el sentido del juego (girado: su izquierda es el borde de arriba del teléfono)

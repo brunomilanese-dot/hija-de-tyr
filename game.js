@@ -637,7 +637,7 @@ function stepPlay(rdt) {
   // cámara: la mirada hacia delante se desliza (no salta al girarse) y el seguimiento es exponencial
   G.look = (G.look || 0) + (P.face * 90 - (G.look || 0)) * (1 - Math.exp(-dt * 3.4));
   const a = G.lock ? G.lock[0] : 0, b = (G.lock ? G.lock[1] : G.L) - W; let tx = P.x - W / 2 + G.look; if (boss && boss.st !== 'dead') tx = lerp(tx, (P.x + boss.x) / 2 - W / 2, .45);
-  const old = G.cam; G.cam += (clamp(tx, a, Math.max(a, b)) - G.cam) * (1 - Math.exp(-dt * 5.2)); G.camD = G.cam - old; G.shake *= Math.pow(.004, rdt);
+  const old = G.cam; { const mR = G.mR || 0, a2 = Math.max(0, a - (G.mL || 0)), b2 = Math.max(a2, b + mR); tx = clamp(Math.max(tx, P.x - (W - mR - 70)), a2, b2); } G.cam += (tx - G.cam) * (1 - Math.exp(-dt * 5.2)); G.camD = G.cam - old; G.shake *= Math.pow(.004, rdt);
   stepAmb(dt);
 }
 function stepAmb(dt) { const cd = G.camD || 0; for (const p of amb) { p.x += p.vx * dt - cd * (p.z ? 1.3 : .7) + (p.ph !== undefined ? Math.sin(G.rt * 1.4 + p.ph) * 24 * dt : 0); p.y += p.vy * dt; p.rot += p.vr * dt; if (p.x < -30) p.x += W + 60; if (p.x > W + 30) p.x -= W + 60; if (p.y > H + 20) p.y = -20; if (p.y < -30) p.y = H + 20; } }
@@ -914,9 +914,11 @@ function bar(x, y, w, h, v, dv, c0, c1) {
   if (dv > v) { ctx.fillStyle = 'rgba(255,240,220,.85)'; ctx.fillRect(x, y, w * clamp(dv, 0, 1), h); }
   const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(x, y, w * clamp(v, 0, 1), h); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x, y, w * clamp(v, 0, 1), h * .35);
 }
+// centro de cada runa en el marcador; en pantalla táctil ese mismo rombo es el botón
+function runeXY(i) { const xR = (G.bar ? 330 : 0) + (G.sR || 0); return TOUCH ? [W - 60 - xR - i * 92, 62] : [W - 190 - xR + i * 62, 66 + (i === 1 ? 26 : 0)]; }
 function drawHUD() {
   const hg = ctx.createLinearGradient(0, 0, 0, 170); hg.addColorStop(0, 'rgba(8,4,10,.55)'); hg.addColorStop(1, 'rgba(8,4,10,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 170);
-  const xL = G.bar ? Math.max(110, G.sL || 0) : (G.sL || 0), xR = G.bar ? 330 + (G.sR || 0) : (G.sR || 0); ctx.save(); ctx.translate(xL, 0);
+  const xL = G.bar ? Math.max(110, G.sL || 0) : (G.sL || 0); ctx.save(); ctx.translate(xL, 0);
   ctx.save(); ctx.translate(44, 40); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#12202c'; ctx.fillRect(-13, -13, 26, 26); ctx.strokeStyle = '#46ecd6'; ctx.lineWidth = 2; ctx.shadowColor = '#46ecd6'; ctx.shadowBlur = 10; ctx.strokeRect(-13, -13, 26, 26); ctx.fillStyle = '#46ecd6'; ctx.fillRect(-5, -5, 10, 10); ctx.restore();
   txt('' + P.anima, 70, 41, 20, '#f4ecd8', 'left', FT, 700, 'rgba(10,6,14,.8)');
   bar(40, 66, 300 * P.max / 200, 16, P.hp / P.max, P.dhp / P.max, '#19c8c0', '#7ff7e6'); txt(`${Math.ceil(P.hp)}/${P.max}`, 48, 75, 12, '#06282a', 'left', FT, 900);
@@ -925,7 +927,7 @@ function drawHUD() {
   if (!TOUCH) txt('H', 52 + P.potMax * 30, 124, 13, 'rgba(255,255,255,.6)', 'left');
   ctx.restore();
   const cost = [40, 30, 30], keys = ['U', 'I', 'O'], cols = ['#46ecd6', '#bfe0ff', '#ffb050'];
-  for (let i = 0; i < 3; i++) { const x = W - 190 - xR + i * 62, y = 66 + (i === 1 ? 26 : 0), ok = P.skills[i] && P.fury >= cost[i]; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = 'rgba(10,6,14,.75)'; ctx.fillRect(-25, -25, 50, 50); ctx.strokeStyle = P.skills[i] ? (ok ? cols[i] : 'rgba(255,255,255,.3)') : 'rgba(255,255,255,.12)'; ctx.lineWidth = 2.5; if (ok) { ctx.shadowColor = cols[i]; ctx.shadowBlur = 12; } ctx.strokeRect(-25, -25, 50, 50); ctx.restore();
+  for (let i = 0; i < 3; i++) { if (TOUCH && !P.skills[i]) continue; const [x, y] = runeXY(i), ok = P.skills[i] && P.fury >= cost[i]; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = 'rgba(10,6,14,.75)'; ctx.fillRect(-25, -25, 50, 50); ctx.strokeStyle = P.skills[i] ? (ok ? cols[i] : 'rgba(255,255,255,.3)') : 'rgba(255,255,255,.12)'; ctx.lineWidth = 2.5; if (ok) { ctx.shadowColor = cols[i]; ctx.shadowBlur = 12; } ctx.strokeRect(-25, -25, 50, 50); ctx.restore();
     if (P.skills[i]) { ctx.globalAlpha = ok ? 1 : .4; ctx.strokeStyle = cols[i]; ctx.fillStyle = cols[i]; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
       if (i === 0) { ctx.beginPath(); ctx.moveTo(x - 14, y + 6); ctx.bezierCurveTo(x - 4, y - 20, x + 4, y + 20, x + 14, y - 6); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.fill(); }
       else if (i === 1) { ctx.beginPath(); ctx.arc(x - 2, y, 14, -1.3, 1.3); ctx.arc(x - 10, y, 14, .9, -.9, true); ctx.fill(); }
@@ -1074,7 +1076,9 @@ function fit() {
     const iT = Math.max(0, pv(ROT ? 'Right' : 'Top') - ey), iL = Math.max(0, pv(ROT ? 'Top' : 'Left') - ex), iR = Math.max(0, pv(ROT ? 'Bottom' : 'Right') - ex), q = APP ? .45 : 1;
     // arriba el notch no estorba (está a media altura): los marcadores se pegan a la esquina y sólo esquivan la curva de la pantalla
     G.bar = !APP && iT * k > 20; G.sT = clamp(iT * k, 0, 160); G.sL = clamp(iL * k * q, 0, 140); G.sR = clamp(iR * k * q, 0, 140); G.iR = clamp(iR * k, 0, 140);
-    st.style.setProperty('--pl', iL * (APP ? .4 : .6) + 'px'); st.style.setProperty('--pr', iR * .6 + 'px'); st.style.setProperty('--pt', iT + 'px'); }
+    st.style.setProperty('--pl', iL * (APP ? .4 : .6) + 'px'); st.style.setProperty('--pr', iR * .6 + 'px'); st.style.setProperty('--pt', iT + 'px'); st.style.setProperty('--bx', (G.bar ? 90 / k : 0) + 'px');
+    // franjas que ocupan los pulgares (unidades del juego): la cámara no deja a la heroína debajo
+    G.mR = TOUCH ? 34 * 7.2 + iR * k * .6 : 0; G.mL = TOUCH ? 90 + iL * k * .4 : 0; for (let i = 0; i < 3; i++) { const ow = W; W = nW; const [x, y] = runeXY(i); W = ow; const b = document.getElementById('b' + (i + 1)).style; b.left = x / k + 'px'; b.top = y / k + 'px'; } }
   const m = clamp(Math.min(dw / nW, Math.sqrt(PXB / (nW * 720))), 1, 3), bq = m <= 1.15 ? 1 : m <= 1.55 ? 1.5 : 2, nw = nW !== W;
   if (nw || Math.abs(m - RSM) > .004 || dw !== RQ.dw || dh !== RQ.dh) { W = nW; RSM = m; BQ = RQ.bq0 = bq; RQ.dw = dw; RQ.dh = dh; RQ.exact = Math.abs(m - dw / nW) < 1e-9; rqReset(); setRS(); if (TH) { TH = buildTheme(TH.id); if (nw) initAmb(); } }
 }
@@ -1082,7 +1086,7 @@ let _ft = 0; const refit = () => { clearTimeout(_ft); _ft = setTimeout(() => { f
 // fuera del ícono, donde el navegador lo permita, el primer toque pide pantalla completa
 if (TOUCH && !APP && window.top === window) addEventListener('pointerup', () => { const d = document.documentElement; try { if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => { }); } catch (e) { } }, { once: true }); addEventListener('resize', refit); addEventListener('orientationchange', refit);
 function frame(ts) {
-  if (document.body.dataset.mode !== G.mode) document.body.dataset.mode = G.mode; const now = ts / 1000, rdt = Math.min(.034, Math.max(.001, now - (G.last || now - .016))); G.last = now; G.rt += rdt;
+  if (document.body.dataset.mode !== G.mode) document.body.dataset.mode = G.mode; const sk = '' + P.skills.filter(Boolean).length; if (document.body.dataset.sk !== sk) document.body.dataset.sk = sk; const now = ts / 1000, rdt = Math.min(.034, Math.max(.001, now - (G.last || now - .016))); G.last = now; G.rt += rdt;
   const d = ts - RQ.last, t0 = performance.now(); RQ.last = ts; step(rdt); render();
   if (d > 0 && d < 250 && !document.hidden) { RQ.sum += d; RQ.wsum += performance.now() - t0; if (++RQ.n >= 40 || (RQ.sum >= 700 && RQ.n >= 8)) { const a = RQ.sum / RQ.n, w = RQ.wsum / RQ.n; RQ.n = RQ.sum = RQ.wsum = 0; rqEval(a, w); } } else RQ.n = RQ.sum = RQ.wsum = 0;
   requestAnimationFrame(frame);

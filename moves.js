@@ -26,6 +26,10 @@ const MOVES = {
   13: { key: 'CT', w: 'heavy', air: false, dur: .56, hit: [.20, .56], dmg: 74, post: 28, reach: 226, step: 640, launch: 0,   big: true,  desc: 'contragolpe tras parada perfecta: rueda completa del espadón' }  ,
   /* --- combo ascendente (nuevo): tras el lanzador 7 ella sube con el enemigo --- */
   14: { key: 'RS', w: 'light', air: true,  dur: .52, hit: [.10, .86], dmg: 5,  post: 2,  reach: 130, step: 0, launch: 520, big: false, hits: 4, rise: 760, desc: 'espiral ascendente: despega girando con las dos hojas, golpea 4 veces mientras sube y arrastra al enemigo hacia arriba' },
-  15: { key: 'AF', w: 'heavy', air: true,  dur: .50, hit: [.38, .70], dmg: 34, post: 16, reach: 190, step: 0, launch: -1500, big: true, hits: 1, rise: 0, desc: 'remate aéreo: voltereta en el aire y tajo descendente con el espadón que estrella al enemigo contra el suelo (launch negativo = lo lanza hacia abajo)' }
+  15: { key: 'AF', w: 'heavy', air: true,  dur: .50, hit: [.38, .70], dmg: 34, post: 16, reach: 190, step: 0, launch: -1500, big: true, hits: 1, rise: 0, desc: 'remate aéreo: voltereta en el aire y tajo descendente con el espadón que estrella al enemigo contra el suelo (launch negativo = lo lanza hacia abajo)' },
+  /* --- combos con pausa: golpes, una pausa corta (destello en la hoja) y el remate --- */
+  16: { key: 'PH1', w: 'heavy', air: false, dur: .58, hit: [.22, .56], dmg: 54, post: 20, reach: 226, step: 460, launch: 0, big: true, desc: 'LUNA DE JADE (ligero, ligero, pausa, pesado): rueda completa del espadón' },
+  17: { key: 'PH2', w: 'heavy', air: false, dur: .74, hit: [.44, .66], dmg: 70, post: 26, reach: 215, step: 420, launch: 0, big: true, desc: 'MARTILLO DE THOR (ligero x3, pausa, pesado): golpe vertical con onda en el suelo' },
+  18: { key: 'PL', w: 'light', air: false, dur: .40, hit: [.18, .62], dmg: 9, post: 3, reach: 190, step: 760, launch: 0, big: false, hits: 4, desc: 'FILO DE LUZ (ligero, ligero, pausa, ligero): estocada larguísima de varios impactos' }
 };
 /* Estado extra: p.state === 'charge' mientras se mantiene pesado en el suelo (p.chargeT = segundos cargando, tope 1.0). */

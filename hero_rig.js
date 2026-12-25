@@ -209,9 +209,9 @@ function spRun(p, lk) {
 }
 /* aire: sube estirada (rodilla cercana arriba, la otra pierna larga y en punta), flota en lo alto con las dos recogidas y la espalda arqueada,
    y baja buscando el suelo con la punta del pie; la losa va a una mano, de estela */
-const K_UP = sp({ hx: 0, hy: -57, ln: .16, bd: -.2, tw: -.25, frx: 15, fry: -31, flx: -15, fly: -4, nk: -.22, two: 0, nx: -8, ny: 24, bx: 21, by: 9, op: 1, sa: 2.35 });
-const K_APX = sp({ hx: 0, hy: -56, ln: .27, bd: -.25, tw: -.08, frx: 17, fry: -27, flx: -17, fly: -24, nk: -.14, two: 0, nx: -9, ny: 21, bx: 22, by: 2, op: 1, sa: 2.95 });
-const K_DN = sp({ hx: 0, hy: -56, ln: .1, bd: -.16, tw: .06, frx: 9, fry: -5, flx: -15, fly: -18, nk: .04, two: 0, nx: -10, ny: 15, bx: 14, by: -12, op: 1, sa: 3.75 });
+const K_UP = sp({ hx: 0, hy: -58, ln: .1, bd: -.24, tw: -.2, frx: 5, fry: -6, pr: 1.15, flx: -9, fly: 1, pl: 1.25, nk: -.16, two: 0, nx: -15, ny: 20, bx: 25, by: 13, op: 1, sa: 2.4 });
+const K_APX = sp({ hx: 0, hy: -57, ln: .12, bd: -.28, tw: -.05, frx: 6, fry: -9, pr: 1.15, flx: -11, fly: -3, pl: 1.25, nk: -.1, two: 0, nx: -17, ny: 17, bx: 27, by: 8, op: 1, sa: 2.75 });
+const K_DN = sp({ hx: 0, hy: -57, ln: .06, bd: -.16, tw: .06, frx: 3, fry: -2, pr: .9, flx: -11, fly: -9, pl: 1.2, nk: .02, two: 0, nx: -16, ny: 15, bx: 25, by: 3, op: 1, sa: 3.05 });
 function spAirH(p) {
   const v = clamp((p.vy || 0) / 720, -1, 1), t = p.time, S = v < 0 ? spMix(K_APX, K_UP, sst(.1, 1, -v)) : spMix(K_APX, K_DN, sst(.1, 1, v));
   S.sq = 1 + clamp(Math.abs(p.vy || 0) / 9000, 0, .06); S.sa = Math.max(S.sa + Math.sin(t * 6) * .03, swRest(spGrip(S)[1] - Math.max(0, (GY - p.y) / HSC), S.ed, 0, 1.5, S.sl)); S.by += Math.sin(t * 5) * 1.2; S.bx += Math.cos(t * 4.3) * 1; S.frx += Math.sin(t * 4.6) * .8; S.fly += Math.cos(t * 5.2) * .8; return S;
@@ -467,7 +467,8 @@ function atkCurve(p, u) {
   return { a: T.light ? S.ka : S.sa + S.rot, e: clamp((u - T.h0) / (T.h1 - T.h0), -.25, 1.08) };
 }
 const ATK_ARC = {};
-for (let n = 1; n <= 15; n++) Object.defineProperty(ATK_ARC, n, { enumerable: true, get() { if (n === 12) return [Math.PI / 2, Math.PI / 2]; const T = mvGet(n), a = spMove(n, T.h0), b = spMove(n, T.h1); return T.light ? [a.ka, b.ka] : [a.sa + a.rot, b.sa + b.rot]; } });
+MVB[16] = MVB[13]; MVB[17] = MVB[6]; MVB[18] = MVB[3];   /* remates tras pausa: misma coreografía con sus propios tiempos */
+for (let n = 1; n <= 18; n++) Object.defineProperty(ATK_ARC, n, { enumerable: true, get() { if (n === 12) return [Math.PI / 2, Math.PI / 2]; const T = mvGet(n), a = spMove(n, T.h0), b = spMove(n, T.h1); return T.light ? [a.ka, b.ka] : [a.sa + a.rot, b.sa + b.rot]; } });
 
 /* ---------- qué arma lleva fuera de los golpes: sólo depende de p.lastN y p.since ---------- */
 const L_HOLD = .5, REC_T = .5, REC_N = { 5: 1, 6: 1, 8: 1, 12: 1, 15: 1 };

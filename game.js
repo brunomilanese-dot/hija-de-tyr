@@ -74,7 +74,9 @@ function addFx(o) { o.t = 0; fx.push(o); return o; }
    Ligero (hojas gemelas): 1-2-3-4 en el suelo, 9-10-11 en el aire. Pesado (espadón): 5 -> 6 -> 7, 7 lanzador, 8 cargado, 12 picada, 13 contragolpe.
    COMBO ASCENDENTE: 7 (lanzador) -> 14 (espiral: sube con el enemigo enganchado) -> 9-10-11 flotando -> 15 (remate que lo estrella contra el suelo).
    CAN[id] = fracción del movimiento desde la que lo corta [un ligero en espera, un pesado en espera, la esquiva, la parada] (2 = nunca). */
-const CAN = { 1: [.6, .6, .42, .6], 2: [.6, .6, .42, .6], 3: [.62, .62, .42, .62], 4: [.76, .7, .58, .68], 5: [.78, .74, .64, .78], 6: [.84, .86, .66, .82], 7: [.78, .78, .6, .78], 8: [.84, .86, .54, .78], 9: [.58, .5, .4, 2], 10: [.58, .5, .4, 2], 11: [.72, .55, .5, 2], 12: [2, 2, 2, 2], 13: [.76, .76, .58, .78], 14: [.8, .8, .62, 2], 15: [2, 2, .8, 2] };
+const CAN = { 1: [.6, .6, .42, .6], 2: [.6, .6, .42, .6], 3: [.62, .62, .42, .62], 4: [.76, .7, .58, .68], 5: [.78, .74, .64, .78], 6: [.84, .86, .66, .82], 7: [.78, .78, .6, .78], 8: [.84, .86, .54, .78], 9: [.58, .5, .4, 2], 10: [.58, .5, .4, 2], 11: [.72, .55, .5, 2], 12: [2, 2, 2, 2], 13: [.76, .76, .58, .78], 14: [.8, .8, .62, 2], 15: [2, 2, .8, 2], 16: [.76, .76, .58, .78], 17: [.86, .88, .66, .82], 18: [.8, .76, .6, .8] };
+// combos con pausa: tras el último golpe se espera PAU[0]..PAU[1] segundos y el siguiente botón saca un remate especial
+const PAU = [.2, .8], pauOk = () => P.onG && P.since >= PAU[0] && P.since <= PAU[1];
 const CHG_MIN = .35;   // segundos manteniendo pesado a partir de los cuales al soltar sale el golpe cargado (8)
 const BUF = .24;       // segundos que una pulsación queda en espera cuando llega un poco antes de tiempo
 const RISE_U = .54;    // fracción del lanzador (7) desde la que, si conectó, el siguiente botón despega en espiral (14)
@@ -137,7 +139,7 @@ function nextLight(up) {
   if (P.state === 'atk' && P.atkN === 7 && P.hitAny) return 14;          // el lanzador conectó: despega tras el enemigo
   if (up && !P.rsUsed) return 14;                                         // ↑ + ligero: espiral ascendente directa
   if (!P.onG) { if (K.D) return 12; if (P.afUsed) return 0; return P.airN < 3 ? 9 + P.airN : 15; }
-  const n = P.lastN; return n >= 1 && n <= 3 && P.since < .4 ? n + 1 : 1;
+  const n = P.lastN; if (n === 2 && pauOk()) return 18; return n >= 1 && n <= 3 && P.since < .4 ? n + 1 : 1;
 }
 // siguiente pesado según el contexto (-1 = empezar a cargar, 0 = no hay)
 function nextHeavy(up) {
@@ -145,7 +147,7 @@ function nextHeavy(up) {
   if (P.state === 'atk' && P.atkN === 7 && P.hitAny) return 14;
   if (!P.onG) { if (K.D) return 12; if (P.afUsed) return 0; return airAim(330) ? 15 : 12; }   // en el aire: remate sobre el enemigo a su alcance; sin nadie cerca, picada
   if (up) return 7;
-  const n = P.lastN; if (P.since < .4) { if (n === 1 || n === 2 || n === 6) return 7; if (n === 3 || n === 4 || n === 5 || n === 7 || n === 13) return 6; }
+  const n = P.lastN; if (pauOk()) { if (n === 2 || n === 5) return 16; if (n === 3) return 17; } if (P.since < .4) { if (n === 1 || n === 2 || n === 6) return 7; if (n === 3 || n === 4 || n === 5 || n === 7 || n === 13) return 6; }
   return -1;
 }
 function enterCharge() { if (!K.H) return startMove(5); pset('charge'); P.chargeT = 0; P.cFull = false; P.cRdy = false; P.cSnd = false; P.vx *= .4; return -1; }
@@ -166,6 +168,7 @@ function moveHit(e, n) {
   const m = MOVES[n], k = n === 8 ? lerp(.6, 1, P.atkK) : 1, fin = n === 4 || n === 11;
   const o = { big: m.big, post: m.post * k, fury: n === 13 ? 10 : m.big ? 2 : fin ? 5 : 3, m: n, hs: m.big ? .1 : fin ? .05 : .03, sh: m.big ? 12 : fin ? 6 : 3, kb: fin ? 300 : 150 };
   if (n === 5) { o.far = 780; } else if (n === 6) { o.slam = 1; o.hs = .12; o.sh = 14; } else if (n === 7) { o.launch = m.launch; o.hs = .09; } else if (n === 8) { o.far = 520 + 320 * P.atkK; o.hs = .12 + .08 * P.atkK; o.sh = 14 + 8 * P.atkK; o.gold = P.atkK >= 1; }
+  else if (n === 16) { o.far = 700; o.hs = .14; o.sh = 15; } else if (n === 17) { o.slam = 1; o.hs = .15; o.sh = 18; } else if (n === 18) { o.hs = .02; o.sh = 4; o.kb = 60; }
   else if (n === 12) { o.slam = 1; o.hs = .07; o.sh = 8; } else if (n === 13) { o.far = 640; o.hs = .16; o.sh = 16; o.gold = 1; }
   else if (n === 14) { const last = P.hitK >= (m.hits || 1) - 1; o.carry = Math.max(.08, (1 - P.st_t / P.atkDur) * P.atkDur + .06); o.rel = m.launch; o.hk = Math.max(0, P.hitK); o.hs = last ? .04 : .018; o.sh = last ? 6 : 3; o.fury = 2; o.hold = 1; }
   else if (n === 15) { o.spike = -m.launch; o.hs = .13; o.sh = 17; o.fury = 5; }
@@ -362,17 +365,19 @@ function updatePlayer(dt) {
     }
     if (u >= a0 && !P.arcDone && n !== 12 && n !== 14) {
       P.arcDone = true; const gold = n === 13 || (n === 8 && P.atkK >= 1);
-      addFx({ type: 'arc', x: P.x + P.face * 26, y: P.y - 88, face: P.face, n, R: moveBox(n).x1 - moveBox(n).x0 - (n === 15 ? 56 : m.w === 'heavy' ? 46 : 24), dur: m.big ? .26 : .16, gold });
+      addFx({ type: 'arc', x: P.x + P.face * 26, y: P.y - 88, face: P.face, n, R: moveBox(n).x1 - moveBox(n).x0 - (n === 15 ? 56 : m.w === 'heavy' ? 46 : 24), dur: m.big ? .32 : .18, gold });
+      if (n === 3 || n === 18) addFx({ type: 'lance', x: P.x + P.face * (n === 18 ? 150 : 110), y: P.y - 84, len: n === 18 ? 560 : 300, rot: P.face * .1, dur: n === 18 ? .34 : .2, w: n === 18 ? 9 : 5 });
+      if (n >= 16) { pop(P.x, P.y - 190, n === 16 ? 'LUNA DE JADE' : n === 17 ? 'MARTILLO DE THOR' : 'FILO DE LUZ', '#9ff4e4', 22, 1); if (n === 16) { G.shake = 9; addFx({ type: 'lance', x: P.x + P.face * 60, y: P.y - 70, len: 620, rot: 0, dur: .3, w: 8 }); } }
       if (P.onG) { if (n === 3 || n === 4) dust(P.x + P.face * 30, GY, 4, 200, P.face, 1); else if (n === 5) dust(P.x + P.face * 50, GY, 8, 320, P.face, 1.2); else if (n === 7) { dust(P.x + P.face * 40, GY, 6, 240, P.face, 1.1); leaves(P.x + P.face * 50, GY, 10, 420, 1); } else if (n === 13) dust(P.x + P.face * 30, GY, 10, 330, P.face, 1.15); }
       if (n === 13) { pop(P.x, P.y - 190, 'CONTRAGOLPE DE TÝR', '#ffe070', 24, 1); G.shake = 10; }
       if (n === 8) { G.shake = Math.max(G.shake, 7 + 7 * P.atkK); if (gold) pop(P.x, P.y - 190, 'GOLPE CARGADO', '#ffe070', 22, 1); }
       if (n === 15) G.shake = Math.max(G.shake, 6);
     }
     // 6 y 8 terminan clavando el espadón en el suelo
-    if ((n === 6 || n === 8) && !P.impDone && u >= a0 + (a1 - a0) * .62 && P.onG) {
+    if ((n === 6 || n === 8 || n === 17) && !P.impDone && u >= a0 + (a1 - a0) * .62 && P.onG) {
       P.impDone = true; const ix = P.x + P.face * m.reach * (n === 8 ? .6 : .74), kk = n === 8 ? .6 + .6 * P.atkK : 1; G.shake = Math.max(G.shake, 9 * kk); sfx.slam(); dust(ix, GY, 12, 380 * kk, 0, 1.4); leaves(ix, GY, 16, 420 * kk);
       addFx({ type: 'ring', x: ix, y: GY - 4, r0: 14, r1: 130 * kk, col: n === 8 && P.atkK >= 1 ? '255,214,120' : '255,236,190', dur: .26, lw: 6, flat: .28 });
-      if (n === 8 && P.atkK >= 1) projs.push({ type: 'shock', x: ix, y: GY, vx: P.face * 1000, vy: 0, life: .52, hit: new Set(), dmg: 22 });
+      if (n === 17 || (n === 8 && P.atkK >= 1)) projs.push({ type: 'shock', x: ix, y: GY, vx: P.face * 1000, vy: 0, life: .52, hit: new Set(), dmg: 22 });
     }
     if (u >= a0 && u <= a1 && !P.plunged) {
       // movimientos de varios impactos (hits): la ventana se reparte en tramos y cada tramo puede volver a golpear a cada enemigo
@@ -814,11 +819,36 @@ function trailSeg(A, i0, i1, off) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = Math.floor(m * .35) + 1; i < m; i++) { const k = i / (m - 1); ctx.strokeStyle = `rgba(255,255,255,${k * k * fade})`; ctx.lineWidth = 1 + k * (kind ? 4.5 : 3); ctx.beginPath(); ctx.moveTo(E[i - 1][0], E[i - 1][1]); ctx.lineTo(E[i][0], E[i][1]); ctx.stroke(); }
 }
 // forma del tajo por movimiento: [voltear en Y, giro, apertura, aplastado en Y, segundo arco cruzado]
-const ARCS = { 1: [0, .15, 1.15, 1, 0], 2: [1, .15, 1.15, 1, 0], 3: [0, 0, .5, .7, 0], 4: [0, .5, 1.1, 1, 1], 5: [0, .06, 1.45, .5, 0], 6: [0, -.12, 1.5, 1.12, 0], 7: [1, .32, 1.4, 1.1, 0], 8: [0, .05, 1.5, .62, 0], 9: [0, .2, 1.2, 1, 0], 10: [1, .2, 1.2, 1, 0], 11: [0, 0, 1.3, 1, 1], 13: [0, .12, 1.5, .8, 0], 14: [0, -.3, 1.25, .9, 0], 15: [0, .62, 1.55, 1.15, 0] };
+const ARCS = { 1: [0, .15, 1.15, 1, 0], 2: [1, .15, 1.15, 1, 0], 3: [0, 0, .5, .7, 0], 4: [0, .5, 1.1, 1, 1], 5: [0, .06, 1.45, .5, 0], 6: [0, -.12, 1.5, 1.12, 0], 7: [1, .32, 1.4, 1.1, 0], 8: [0, .05, 1.5, .62, 0], 9: [0, .2, 1.2, 1, 0], 10: [1, .2, 1.2, 1, 0], 11: [0, 0, 1.3, 1, 1], 13: [0, .12, 1.5, .8, 0], 14: [0, -.3, 1.25, .9, 0], 15: [0, .62, 1.55, 1.15, 0], 16: [0, .1, 1.5, .5, 0], 17: [0, -.12, 1.5, 1.15, 0], 18: [0, 0, .5, .6, 0] };
 function drawArc(f, u, a) {
-  const A = ARCS[f.n] || ARCS[1], hv = MOVES[f.n] && MOVES[f.n].w === 'heavy', c = f.gold ? '255,210,100' : hv ? '255,228,180' : '160,236,246', R = (f.R || 140) * .93;
+  const A = ARCS[f.n] || ARCS[1], hv = MOVES[f.n] && MOVES[f.n].w === 'heavy', R = (f.R || 140) * (hv ? 1.02 : .95) * (1 + u * .08);
+  const c = f.gold ? ['255,170,50', '255,220,120'] : ['20,150,190', '110,236,226'], sp = A[2] * (hv ? 1.42 : 1.2), wd = R * (hv ? .4 : .26) * (1 - u * .55), hd = 1 - Math.pow(1 - Math.min(1, u * 2.6 + .25), 3), tl = Math.max(0, u * 1.5 - .45);
   for (let j = 0; j <= A[4]; j++) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.face, (A[0] ^ j ^ (f.flip | 0) ? -1 : 1) * A[3]); ctx.rotate(f.n === 11 ? u * 1.2 + j * .6 : f.rot !== undefined ? f.rot : A[1]);
-    for (let k = 0; k < 2; k++) { const rr = R * (1 + u * .12) - k * (hv ? 18 : 12), sp = A[2] - k * .1; ctx.fillStyle = k ? `rgba(255,255,255,${a * .4})` : `rgba(${c},${a * (hv ? .36 : .28)})`; ctx.beginPath(); ctx.arc(0, 0, rr, -sp, sp); ctx.arc(-rr * (.2 + u * .12 + k * .05), 0, rr * (1.04 + k * .03), sp * .86, -sp * .86, true); ctx.fill(); } ctx.restore(); }
+    ctx.globalCompositeOperation = 'source-over'; const a0 = lerp(-sp, sp, tl), a1 = lerp(-sp, sp, hd), N = 26, aa = Math.min(1, a * 1.7);
+    // media luna pintada: cuerpo translúcido, banda interior y filo blanco; se afina hacia la cola
+    for (const [w, col] of [[1, `rgba(${c[0]},${aa * .6})`], [.52, `rgba(${c[1]},${aa * .7})`], [.17, `rgba(255,255,255,${aa * .95})`]]) {
+      ctx.fillStyle = col; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const t = lerp(a0, a1, i / N); ctx.lineTo(Math.cos(t) * R, Math.sin(t) * R); }
+      for (let i = N; i >= 0; i--) { const k = i / N, t = lerp(a0, a1, k), r = R - wd * w * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.5)), .8); ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r); }
+      ctx.fill(); }
+    ctx.restore(); }
+}
+/* estela de siluetas: copias de la heroína que se desvanecen en impulsos, espirales y esquivas */
+const GH = { pool: [], i: 0, last: 0 };
+function ghostOn() { const s = P.state, n = P.atkN; return s === 'dash' || (s === 'jump' && P.jumpT < .2) || (s === 'atk' && (n === 14 || n === 15 || n === 16 || n === 18)); }
+function drawGhosts() {
+  const live = GH.pool.filter(g => { const d = G.t - g.t; return d >= 0 && d < .26; });
+  for (const g of live) { ctx.globalAlpha = .5 * (1 - (G.t - g.t) / .26); ctx.drawImage(g.c, g.x - 230, g.y - 270, 460, 360); } ctx.globalAlpha = 1;
+  if (!ghostOn() || (G.t - GH.last < .045 && G.t >= GH.last)) return; GH.last = G.t;
+  const k = Math.min(1.5, RS); let g = GH.pool[GH.i]; if (!g) { g = GH.pool[GH.i] = { c: document.createElement('canvas') }; } GH.i = (GH.i + 1) % 6;
+  const w = Math.round(460 * k), h = Math.round(360 * k); if (g.c.width !== w) { g.c.width = w; g.c.height = h; } const x = g.c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h);
+  x.setTransform(k, 0, 0, k, (230 - P.x) * k, (270 - P.y) * k); drawHero(x, P, P.po); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(60,200,205,.45)'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; g.t = G.t; g.x = P.x; g.y = P.y;
+}
+// aviso del combo con pausa: un destello en la mano cuando el remate está listo
+function drawPause() {
+  if (P.state === 'atk' || !(P.lastN === 2 || P.lastN === 3 || P.lastN === 5) || !pauOk()) return;
+  const u = (P.since - PAU[0]) / (PAU[1] - PAU[0]), a = Math.sin(Math.PI * Math.min(1, u * 1.15 + .12)), s = 34 + 26 * (1 - u); if (a <= 0) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(P.x + P.face * 34, P.y - 62); for (const r of [0, Math.PI / 2]) { ctx.save(); ctx.rotate(r + .3); ctx.fillStyle = `rgba(190,255,244,${a})`; ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * .1, s, 0); ctx.quadraticCurveTo(0, s * .1, -s, 0); ctx.fill(); ctx.restore(); } ctx.restore();
 }
 // aura mientras carga el golpe pesado: aro que se cierra, medidor en arco y brillo en el suelo
 function drawCharge() {
@@ -835,6 +865,7 @@ function drawFx() {
   drawTrail(P.trail2, 1); drawTrail(P.trail, 0); if (P.state === 'charge') drawCharge();
   for (const f of fx) { const u = f.t / f.dur, a = 1 - u;
     if (f.type === 'arc') drawArc(f, u, a);
+    else if (f.type === 'lance') { const L = f.len * (.55 + .6 * Math.min(1, u * 3)) / 2, h = f.w * a; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); for (const [q, c] of [[2.6, `rgba(90,226,214,${a * .4})`], [1, `rgba(240,255,252,${a})`]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -h * q, L, 0); ctx.quadraticCurveTo(0, h * q, -L, 0); ctx.fill(); } ctx.restore(); }
     else if (f.type === 'claw') { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.face * f.s, f.s); for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.shadowColor = f.col; ctx.shadowBlur = 20; ctx.lineWidth = 16 * a + 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-150 + k * 26, -170 + k * 30); ctx.quadraticCurveTo(60 + k * 20, -120 + k * 30, 90 - k * 10, 110 - k * 4); ctx.stroke(); } ctx.shadowBlur = 0; ctx.restore(); }
     else if (f.type === 'beam') { const w = f.w * (1 - u * .7), g = ctx.createLinearGradient(0, f.y, 0, f.y1); g.addColorStop(0, 'rgba(255,226,170,0)'); g.addColorStop(.3, `rgba(255,226,170,${a * .26})`); g.addColorStop(1, `rgba(255,244,220,${a * .5})`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(f.x - w * .12, f.y); ctx.lineTo(f.x + w * .12, f.y); ctx.lineTo(f.x + w * .5, f.y1); ctx.lineTo(f.x - w * .5, f.y1); ctx.fill(); }
     else if (f.type === 'ring') { ctx.strokeStyle = `rgba(${f.col},${a})`; ctx.lineWidth = f.lw * a + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, lerp(f.r0, f.r1, 1 - a * a), lerp(f.r0, f.r1, 1 - a * a) * (f.flat || 1), 0, 0, TAU); ctx.stroke(); }
@@ -873,7 +904,7 @@ function renderWorld(showActors) {
       if (boss.bind > 0) { ctx.strokeStyle = '#46ecd6'; ctx.shadowColor = '#46ecd6'; ctx.shadowBlur = 16; ctx.lineWidth = 5; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(boss.x + (i - 1.5) * 80 * boss.S, boss.y - 130 * boss.S, 40, 120 * boss.S, Math.sin(G.t * 6 + i) * .2, 0, TAU); ctx.stroke(); } ctx.shadowBlur = 0; }
       if (boss.st === 'down') for (let i = 0; i < 3; i++) { const a = G.t * 4 + i * 2.1, h = headPos(boss); txt('✦', h[0] - boss.face * 60 + Math.cos(a) * 46, h[1] + 40 + Math.sin(a) * 14, 26, '#ffe070', 'center'); } }
     for (const e of enemies) { if (e.flash > 0) ctx.filter = 'brightness(2)'; drawSmall(ctx, e); ctx.filter = 'none'; }
-    if (P.po) drawHero(ctx, P, P.po);
+    if (P.po) { drawGhosts(); drawHero(ctx, P, P.po); drawPause(); }
     drawFx(); drawTexts();
   }
   ctx.restore(); drawMist(1); drawAmb(1); drawFront(ctx, TH, cam, G.rt); ctx.restore();
@@ -976,6 +1007,7 @@ function render() {
       'PESADO  ·  espadón: un toque = tajo, remate y lanzador; mantenlo para cargar y suéltalo',
       'COMBO ASCENDENTE  ·  Ligero, Ligero, Pesado lanza al enemigo… y sigue pulsando Ligero o Pesado:',
       'subes girando con él, lo cortas flotando y Pesado lo ESTRELLA contra el suelo.  ↑ + Ligero despega directo;  ↑ + Pesado lanza',
+      'CON PAUSA  ·  Ligero, Ligero… espera el destello… Pesado = LUNA DE JADE  o  Ligero = FILO DE LUZ;  con tres Ligeros… Pesado = MARTILLO',
       'PARAR  ·  justo cuando llega el golpe: PARADA PERFECTA, y Ligero o Pesado sueltan el contragolpe',
       'ESQUIVA  ·  invulnerable un instante y corta la recuperación de cualquier golpe          ∞ ☾ ☀  ·  runas          ✚  ·  poción',
       'Por la espalda haces +50 %. Los pesados y el remate aéreo rompen mucho antes la postura del lobo (barra dorada)']
@@ -984,9 +1016,10 @@ function render() {
       'K  ·  PESADO, espadón: K K K = tajo, remate y lanzador; mantenlo para cargar y suéltalo; en el aire, remate (↓ + K: caída en picada)',
       'COMBO ASCENDENTE  ·  J J K lanza al enemigo… y sigue pulsando J o K: subes girando con él (ESPIRAL), lo cortas flotando',
       'con J J J y K lo ESTRELLA contra el suelo.  ↑ + J despega directo en espiral;  ↑ + K lanza.  Contra los lobos trepas por su cuerpo',
+      'CON PAUSA  ·  J J … (destello) … K = LUNA DE JADE     J J … J = FILO DE LUZ     J J J … K = MARTILLO DE THOR     K … K = LUNA DE JADE',
       'Shift  ·  parar. Justo cuando llega el golpe: PARADA PERFECTA, y J o K sueltan el contragolpe',
       'L  ·  esquivar: invulnerable un instante y corta la recuperación          U  I  O  ·  runas          H  ·  poción          M  ·  silenciar          P  ·  pausa',
-      'Por la espalda haces +50 %. Los pesados y el remate aéreo rompen mucho antes la postura del lobo (barra dorada)']; L.forEach((l, i) => txt(l, W / 2, 232 + i * 44, 21, '#f4ecd8', 'center', FB, 500)); txt('Música: banda sonora de 0 A.D. © Wildfire Games — licencia CC BY-SA 3.0 — wildfiregames.com', W / 2, 610, 16, 'rgba(244,236,216,.75)', 'center', FB, 500); }
+      'Por la espalda haces +50 %. Los pesados y el remate aéreo rompen mucho antes la postura del lobo (barra dorada)']; L.forEach((l, i) => txt(l, W / 2, 222 + i * 42, 20, '#f4ecd8', 'center', FB, 500)); txt('Música: banda sonora de 0 A.D. © Wildfire Games — licencia CC BY-SA 3.0 — wildfiregames.com', W / 2, 610, 16, 'rgba(244,236,216,.75)', 'center', FB, 500); }
 }
 function wrapC(s, cx, y, maxW, lh, size, col) { ctx.font = `500 ${size}px ${FB}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; const ws = s.split(' '); let line = ''; for (const w of ws) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, cx, y); line = w; y += lh; } else line = t; } ctx.fillText(line, cx, y); }
 

@@ -42,11 +42,39 @@ function noise(t, dur, vol, o) {
   s.connect(f); f.connect(g); g.connect(o.dest || AU.sfx); if (o.send) g.connect(AU.send); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
 }
 function taiko(t, vol, hi) { tone('sine', hi ? 150 : 105, t, .32, vol, { glide: hi ? 70 : 42 }); noise(t, .06, vol * .5, { f: 900, dest: AU.mus, q: .6 }); }
+/* ---- música grabada: banda sonora de 0 A.D. (c) Wildfire Games, CC BY-SA 3.0; ver music/CREDITS.txt ---- */
+const MUS = { buf: {}, load: {}, bad: {}, cur: null, inst: [], nextAt: 0, pos: {}, started: false };
+const MTRK = { honor: [.95, 2.5], celtic: [.8, 3], gaul: [.8, 3], calm: [.9, 3], taiko1: [.85, 1.2], taiko2: [.9, 1.5] };
+const MEXP = ['celtic', 'gaul', 'calm'];
+function musTrack() { const m = AU.want; if (m === 'off') return null; if (m === 'story') return 'honor'; if (m === 'explore') return MEXP[AU.act] || 'celtic'; return m === 'combat' ? 'taiko1' : 'taiko2'; }
+function musLoad(id) {
+  if (MUS.buf[id] || MUS.load[id] || MUS.bad[id] >= 2) return; MUS.load[id] = 1;
+  fetch('music/' + id + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, no) => AU.ctx.decodeAudioData(a, ok, no))).then(b => { MUS.buf[id] = b; MUS.load[id] = 0; }).catch(() => { MUS.load[id] = 0; MUS.bad[id] = (MUS.bad[id] || 0) + 1; });
+}
+function musStart(id, when, offset, fadeIn) {
+  const c = AU.ctx, b = MUS.buf[id], s = c.createBufferSource(), g = c.createGain(), v = MTRK[id][0], X = MTRK[id][1], end = when + (b.duration - offset);
+  s.buffer = b; s.connect(g); g.connect(AU.mus); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(v, when + fadeIn); g.gain.setValueAtTime(v, Math.max(when + fadeIn, end - X)); g.gain.linearRampToValueAtTime(0, end); s.start(when, offset);
+  MUS.inst.push({ s, g, when, offset, end }); MUS.nextAt = end - X;
+}
+function musStop(fade) {
+  const c = AU.ctx, t = c.currentTime, last = MUS.inst[MUS.inst.length - 1]; if (last && MUS.cur) MUS.pos[MUS.cur] = Math.max(0, last.offset + (t - last.when));
+  for (const i of MUS.inst) { try { const v = i.g.gain.value; i.g.gain.cancelScheduledValues(t); i.g.gain.setValueAtTime(v, t); i.g.gain.linearRampToValueAtTime(0, t + fade); i.s.stop(t + fade + .05); } catch (e) { } } MUS.inst = [];
+}
+function musTick() {
+  const c = AU.ctx, want = musTrack(), t = c.currentTime, exp = MEXP[AU.act] || 'celtic';
+  if (want !== MUS.cur) { if (MUS.cur) musStop(want === null ? 1.6 : .7); MUS.cur = want; MUS.started = false; const keep = [want, exp, want === exp ? 'taiko1' : null]; for (const k in MUS.buf) if (!keep.includes(k)) delete MUS.buf[k]; }
+  if (!want) { AU.synth = false; return; }
+  if (want === 'honor') musLoad(exp); else if (want === exp) musLoad('taiko1');
+  if (!MUS.buf[want]) { if (MUS.bad[want] >= 2) AU.synth = true; else { AU.synth = false; musLoad(want); } return; }
+  AU.synth = false;
+  if (!MUS.started) { MUS.started = true; const tk = want.startsWith('taiko'); let off = tk ? 0 : (MUS.pos[want] || 0); if (off > MUS.buf[want].duration - 10) off = 0; musStart(want, t + .05, off, tk ? .25 : 1.2); }
+  else if (t > MUS.nextAt - .25) { MUS.inst = MUS.inst.filter(i => i.end > t); musStart(want, Math.max(t + .02, MUS.nextAt), 0, MTRK[want][1]); }
+}
 function auTick() {
-  const c = AU.ctx; if (!c || c.state !== 'running') return;
+  const c = AU.ctx; if (!c || c.state !== 'running') return; musTick();
   while (AU.next < c.currentTime + .22) {
     if (AU.mode !== AU.want && AU.step % 16 === 0) AU.mode = AU.want;
-    const m = AU.mode, bpm = m === 'boss' ? (AU.act === 2 ? 140 : 130) : m === 'combat' ? 108 : 84, sd = 60 / bpm / 4, t = AU.next, st = AU.step % 16, bar = Math.floor(AU.step / 16);
+    const m = !AU.synth ? 'off' : AU.mode === 'story' ? 'explore' : AU.mode, bpm = m === 'boss' ? (AU.act === 2 ? 140 : 130) : m === 'combat' ? 108 : 84, sd = 60 / bpm / 4, t = AU.next, st = AU.step % 16, bar = Math.floor(AU.step / 16);
     if (m !== 'off') {
       const ch = PROG[bar % 4];
       if (st === 0) {

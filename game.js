@@ -328,7 +328,7 @@ function startAct(i, atBoss) {
   Object.assign(P, { hp: P.max, dhp: P.max, pot: P.potMax, fury: Math.max(P.fury, 40), x: atBoss ? G.bx0 + 140 : 180, y: GY, vx: 0, vy: 0, inv: 0, face: 1, counterT: 0, combo: 0, onG: true, trail: [], solar: 0 }); pset('idle');
   G.cam = clamp(P.x - 500, 0, G.L - W); initAmb(); initChains(); G.mode = 'play'; setMusic('explore', i); G.banner = { t: 0, title: TH.title, sub: TH.sub }; G.hintT = i === 0 && !atBoss ? 14 : 0; snap();
 }
-function showStory(lines, next, theme, head) { if (theme !== undefined) { TH = buildTheme(theme); initAmb(); } G.story = { lines, i: 0, ch: 0, next, head }; G.mode = 'story'; KP.ANY = undefined; }
+function showStory(lines, next, theme, head) { if (theme !== undefined) { TH = buildTheme(theme); initAmb(); } G.story = { lines, i: 0, ch: 0, next, head }; G.mode = 'story'; setMusic('story', theme); KP.ANY = undefined; }
 function bossDefeated(k) {
   if (k === 0) P.skills[1] = true; if (k === 1) P.skills[2] = true; setMusic('explore', k);
   showStory(STORY.win[k], () => { if (k < 2) toBless(() => showStory(STORY.act[k + 1], () => startAct(k + 1), k + 1, 'ACTO ' + ['I', 'II', 'III'][k + 1])); else { G.mode = 'end'; G.endT = 0; G.startAct = 0; snap(); } }, undefined, WOLVES[k].name + ' HA CAÍDO');
@@ -363,7 +363,7 @@ function stepAmb(dt) { const cd = G.camD || 0; for (const p of amb) { p.x += p.v
 function step(rdt) {
   if (took('MUTE')) auMute();
   switch (G.mode) {
-    case 'title': G.t += rdt; G.cam += rdt * 22; G.camD = rdt * 22; stepAmb(rdt); { P.time += rdt; P.x = G.cam + W * .3; P.y = GY; P.face = 1; P.state = 'idle'; P.onG = true; P.inv = 0; P.counterT = 0; P.landT = 0; const po = P.po = heroPose(P), wd = heroWorld(P, po), wn = -50 + Math.sin(G.rt * 2) * 30; chainStep(P.cape, wd.cape[0], wd.cape[1], rdt, wn, 9.5); chainStep(P.scarf, wd.neck[0], wd.neck[1], rdt, wn, 7.5); chainStep(P.hair, wd.hair[0], wd.hair[1], rdt, wn, 6.5); } if (G.rt > .6 && took('ANY', .2)) { sfx.ui(); const a = G.startAct; if (a > 0) startAct(a); else showStory(STORY.act[0], () => startAct(0), 0, 'ACTO I'); setMusic('explore', a); } break;
+    case 'title': G.t += rdt; G.cam += rdt * 22; G.camD = rdt * 22; stepAmb(rdt); { P.time += rdt; P.x = G.cam + W * .3; P.y = GY; P.face = 1; P.state = 'idle'; P.onG = true; P.inv = 0; P.counterT = 0; P.landT = 0; const po = P.po = heroPose(P), wd = heroWorld(P, po), wn = -50 + Math.sin(G.rt * 2) * 30; chainStep(P.cape, wd.cape[0], wd.cape[1], rdt, wn, 9.5); chainStep(P.scarf, wd.neck[0], wd.neck[1], rdt, wn, 7.5); chainStep(P.hair, wd.hair[0], wd.hair[1], rdt, wn, 6.5); } if (G.rt > .6 && took('ANY', .2)) { sfx.ui(); const a = G.startAct; if (a > 0) startAct(a); else showStory(STORY.act[0], () => startAct(0), 0, 'ACTO I');  } break;
     case 'story': { const s = G.story, L = s.lines[s.i]; G.t += rdt; G.cam += rdt * 14; G.camD = rdt * 14; stepAmb(rdt); s.ch = Math.min(L.length, s.ch + rdt * 46); if (took('ANY', .2)) { if (s.ch < L.length) s.ch = L.length; else { sfx.ui(); s.i++; s.ch = 0; if (s.i >= s.lines.length) { const n = s.next; G.story = null; n(); } } } break; }
     case 'bless': { const B = G.bless; B.t += rdt; G.t += rdt; stepAmb(rdt); if (took('L')) { B.sel = (B.sel + 2) % 3; sfx.ui(); } if (took('R')) { B.sel = (B.sel + 1) % 3; sfx.ui(); } let pick = took('OK') || took('A') || took('J');
       if (took('CLICK', .2)) { const i = Math.floor((G.px - (W / 2 - 450)) / 310); if (i >= 0 && i < 3 && G.py > 220 && G.py < 560) { B.sel = i; pick = true; } }
@@ -638,7 +638,7 @@ function render() {
     const pa = .55 + Math.sin(G.rt * 3) * .45, pt = G.startAct > 0 ? 'CONTINUAR  ·  ACTO ' + ['I', 'II', 'III'][G.startAct] : (TOUCH ? 'TOCA PARA COMENZAR' : 'PULSA CUALQUIER TECLA');
     ctx.font = `700 20px ${FT}`; const pw = ctx.measureText(pt).width + 90; ctx.globalAlpha = .55 + pa * .45; ctx.fillStyle = 'rgba(14,6,8,.66)'; ctx.beginPath(); ctx.roundRect(cx - pw / 2, 610, pw, 46, 23); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,130,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.save(); try { ctx.letterSpacing = '4px'; } catch (e) { } txt(pt, cx + 2, 634, 20, '#fff2d0', 'center', FT, 700); ctx.restore(); ctx.globalAlpha = 1;
-    txt('Inspirado en la Edda de Snorri  ·  Hati, Sköll, Fenrir y la cinta Gleipnir', cx, H - 24, 15, 'rgba(255,236,204,.7)', 'center', FB, 500);
+    txt('Inspirado en la Edda de Snorri  ·  Música: banda sonora de 0 A.D. © Wildfire Games, CC BY-SA 3.0 (wildfiregames.com)', cx, H - 24, 14, 'rgba(255,236,204,.7)', 'center', FB, 500);
     if (G.rt < 1.6) { ctx.fillStyle = `rgba(6,2,4,${1 - G.rt / 1.6})`; ctx.fillRect(0, 0, W, H); } return;
   }
   if (TLC) { freeC(TLC.c); TLC = null; }
@@ -658,7 +658,7 @@ function render() {
   renderWorld(true); drawHUD();
   if (G.mode === 'dead') { const a = clamp(G.deadT / 1.2, 0, 1); ctx.fillStyle = `rgba(30,0,4,${a * .62})`; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a; txt('HAS CAÍDO', W / 2, 300, 88, '#ff5a4a', 'center', FT, 900, 'rgba(20,0,0,.9)'); if (G.deadT > 1.4) txt(G.reached ? 'Pulsa una tecla: volverás frente al lobo' : 'Pulsa una tecla para reintentar', W / 2, 390, 24, '#fbe4d8', 'center', FB, 600); ctx.globalAlpha = 1; }
   if (G.paused) { ctx.fillStyle = 'rgba(8,4,10,.74)'; ctx.fillRect(0, 0, W, H); txt('PAUSA', W / 2, 150, 64, '#ffe2a8', 'center', FT, 900);
-    const L = ['A / D  o  ← →  ·  moverse', 'W, ↑ o Espacio  ·  saltar (doble salto)', 'J  ·  atacar: cadena de 3 golpes; en el aire, con ↓ cae en picada', 'K  ·  parar. Si paras justo cuando llega el golpe: PARADA PERFECTA y contragolpe', 'L o Shift  ·  esquivar (eres invulnerable un instante; úsalo para pasar detrás del lobo)', 'U  ·  Gleipnir, la cinta que ata      I  ·  Colmillo Lunar      O  ·  Carga Solar', 'H  ·  poción      M  ·  silenciar      P  ·  pausa', 'Golpea por la espalda (+50 %) y rompe la postura del lobo (barra dorada) para derribarlo']; L.forEach((l, i) => txt(l, W / 2, 230 + i * 44, 23, '#f4ecd8', 'center', FB, 500)); }
+    const L = ['A / D  o  ← →  ·  moverse', 'W, ↑ o Espacio  ·  saltar (doble salto)', 'J  ·  atacar: cadena de 3 golpes; en el aire, con ↓ cae en picada', 'K  ·  parar. Si paras justo cuando llega el golpe: PARADA PERFECTA y contragolpe', 'L o Shift  ·  esquivar (eres invulnerable un instante; úsalo para pasar detrás del lobo)', 'U  ·  Gleipnir, la cinta que ata      I  ·  Colmillo Lunar      O  ·  Carga Solar', 'H  ·  poción      M  ·  silenciar      P  ·  pausa', 'Golpea por la espalda (+50 %) y rompe la postura del lobo (barra dorada) para derribarlo']; L.forEach((l, i) => txt(l, W / 2, 230 + i * 44, 23, '#f4ecd8', 'center', FB, 500)); txt('Música: banda sonora de 0 A.D. © Wildfire Games — licencia CC BY-SA 3.0 — wildfiregames.com', W / 2, 610, 16, 'rgba(244,236,216,.75)', 'center', FB, 500); }
 }
 function wrapC(s, cx, y, maxW, lh, size, col) { ctx.font = `500 ${size}px ${FB}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; const ws = s.split(' '); let line = ''; for (const w of ws) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, cx, y); line = w; y += lh; } else line = t; } ctx.fillText(line, cx, y); }
 

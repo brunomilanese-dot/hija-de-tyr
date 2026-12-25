@@ -51,7 +51,7 @@ function took(k, buf) { if (KP[k] !== undefined && G.rt - KP[k] <= (buf || .14))
 addEventListener('keydown', e => { const k = MAP[e.code]; if (k) { e.preventDefault(); if (!e.repeat) press(k); } else if (!e.repeat) { KP.ANY = G.rt; auInit(); } });
 addEventListener('keyup', e => { const k = MAP[e.code]; if (k) K[k] = 0; });
 addEventListener('blur', () => { for (const k in K) K[k] = 0; });
-cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); G.px = (e.clientX - r.left) / r.width * W; G.py = (e.clientY - r.top) / r.height * H; KP.ANY = G.rt; KP.CLICK = G.rt; auInit(); });
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); if (ROT) { G.px = (e.clientY - r.top) / r.height * W; G.py = (r.right - e.clientX) / r.width * H; } else { G.px = (e.clientX - r.left) / r.width * W; G.py = (e.clientY - r.top) / r.height * H; } KP.ANY = G.rt; KP.CLICK = G.rt; auInit(); });
 document.querySelectorAll('[data-k]').forEach(b => {
   const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(k); b.classList.add('on'); });
   const up = () => { K[k] = 0; b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
@@ -916,7 +916,7 @@ function bar(x, y, w, h, v, dv, c0, c1) {
 }
 function drawHUD() {
   const hg = ctx.createLinearGradient(0, 0, 0, 170); hg.addColorStop(0, 'rgba(8,4,10,.55)'); hg.addColorStop(1, 'rgba(8,4,10,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 170);
-  const xL = G.sT > 20 ? Math.max(110, G.sL || 0) : (G.sL || 0), xR = G.sT > 20 ? 330 + (G.sR || 0) : (G.sR || 0); ctx.save(); ctx.translate(xL, 0);
+  const xL = G.bar ? Math.max(110, G.sL || 0) : (G.sL || 0), xR = G.bar ? 330 + (G.sR || 0) : (G.sR || 0); ctx.save(); ctx.translate(xL, 0);
   ctx.save(); ctx.translate(44, 40); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#12202c'; ctx.fillRect(-13, -13, 26, 26); ctx.strokeStyle = '#46ecd6'; ctx.lineWidth = 2; ctx.shadowColor = '#46ecd6'; ctx.shadowBlur = 10; ctx.strokeRect(-13, -13, 26, 26); ctx.fillStyle = '#46ecd6'; ctx.fillRect(-5, -5, 10, 10); ctx.restore();
   txt('' + P.anima, 70, 41, 20, '#f4ecd8', 'left', FT, 700, 'rgba(10,6,14,.8)');
   bar(40, 66, 300 * P.max / 200, 16, P.hp / P.max, P.dhp / P.max, '#19c8c0', '#7ff7e6'); txt(`${Math.ceil(P.hp)}/${P.max}`, 48, 75, 12, '#06282a', 'left', FT, 900);
@@ -933,11 +933,11 @@ function drawHUD() {
       ctx.globalAlpha = 1; if (!TOUCH) txt(keys[i], x + 24, y + 26, 13, '#f4ecd8', 'center', FT, 700, 'rgba(10,6,14,.9)'); }
   }
   if (P.counterT > 0) txt('¡CONTRAGOLPE! pulsa LIGERO o PESADO', W / 2, 170, 20, '#ffe070', 'center', FT, 700, 'rgba(20,8,4,.9)');
-  if (P.combo > 1) { const a = clamp(P.comboT / .5, 0, 1), rank = P.combo >= 50 ? 'RAGNARÖK' : P.combo >= 30 ? 'VALQUIRIA' : P.combo >= 18 ? 'FEROZ' : P.combo >= 8 ? 'BRAVA' : ''; ctx.globalAlpha = a; txt('' + P.combo, W - 70, 190, 54, '#fff4d0', 'right', FT, 900, 'rgba(60,14,4,.9)'); txt('GOLPES', W - 62, 200, 14, '#ffd070', 'left', FT, 700, 'rgba(60,14,4,.9)'); if (rank) txt(rank, W - 66, 232, 18, '#ffb050', 'right', FT, 700, 'rgba(60,14,4,.9)'); ctx.globalAlpha = 1; }
+  if (P.combo > 1) { const a = clamp(P.comboT / .5, 0, 1), rank = P.combo >= 50 ? 'RAGNARÖK' : P.combo >= 30 ? 'VALQUIRIA' : P.combo >= 18 ? 'FEROZ' : P.combo >= 8 ? 'BRAVA' : ''; ctx.globalAlpha = a; ctx.save(); ctx.translate(-(G.iR || 0), 0); txt('' + P.combo, W - 70, 190, 54, '#fff4d0', 'right', FT, 900, 'rgba(60,14,4,.9)'); txt('GOLPES', W - 62, 200, 14, '#ffd070', 'left', FT, 700, 'rgba(60,14,4,.9)'); if (rank) txt(rank, W - 66, 232, 18, '#ffb050', 'right', FT, 700, 'rgba(60,14,4,.9)'); ctx.restore(); ctx.globalAlpha = 1; }
   if (boss && boss.st !== 'dead') { const d = WOLVES[boss.kind]; const bx = (W - 620) / 2; txt(d.name, bx, 644, 20, '#f4ecd8', 'left', FT, 700, 'rgba(10,6,14,.9)'); if (boss.ph === 2) txt('ENFURECIDO', bx + 620, 646, 12, '#ff8060', 'right', FT, 700, 'rgba(10,6,14,.9)'); bar(bx, 660, 620, 12, boss.hp / boss.max, boss.dhp / boss.max, '#9a1418', '#ff4a3a'); bar(bx, 680, 620, 4, boss.post / 100, 0, '#e8b84a', '#fff0a0');
     if (G.bossBanner < 2.7) { const a = clamp(G.bossBanner / .4, 0, 1) * clamp((2.7 - G.bossBanner) / .4, 0, 1); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(8,4,10,.6)'; ctx.fillRect(0, 250, W, 150); txt(d.name, W / 2, 310, 84, '#fff0d0', 'center', FT, 900, 'rgba(40,8,8,.9)'); txt(d.title, W / 2, 372, 22, '#ffc070', 'center', FB, 600); ctx.globalAlpha = 1; } }
   if (G.banner) { const b = G.banner, a = clamp(b.t / .6, 0, 1) * clamp((4 - b.t) / .8, 0, 1); ctx.globalAlpha = a; txt('ACTO ' + ['I', 'II', 'III'][G.act], W / 2, 196, 20, '#ffd890', 'center', FT, 700, 'rgba(20,8,4,.8)'); txt(b.title, W / 2, 252, 76, '#fff4dc', 'center', FT, 900, 'rgba(40,12,4,.85)'); txt(b.sub, W / 2, 308, 26, '#ffe2a8', 'center', FB, 600, 'rgba(40,12,4,.8)'); ctx.globalAlpha = 1; }
-  if (G.goT > 0 && !G.lock) { const a = .5 + Math.sin(G.rt * 8) * .5; txt('AVANZA  ➤', W - 60, 360, 30, `rgba(255,236,170,${a})`, 'right', FT, 900, 'rgba(40,12,4,.8)'); }
+  if (G.goT > 0 && !G.lock) { const a = .5 + Math.sin(G.rt * 8) * .5; txt('AVANZA  ➤', W - 60 - (G.iR || 0), 360, 30, `rgba(255,236,170,${a})`, 'right', FT, 900, 'rgba(40,12,4,.8)'); }
   if (G.hintT > 0 && !G.paused) { ctx.globalAlpha = clamp(G.hintT, 0, 1);
     if (!TOUCH) { ctx.fillStyle = 'rgba(8,4,10,.66)'; ctx.fillRect(0, H - 70, W, 70);
       txt('COMBO ASCENDENTE:  J · J · K  y sigue pulsando  J  o  K  —  lanza al enemigo, sube girando con él y lo estrella contra el suelo   (↑ + J despega directo)', W / 2, H - 50, 17, '#ffe2a0', 'center', FB, 600);
@@ -1053,15 +1053,27 @@ function rqEval(avg, work) {
   else if (avg < 18.5 && work < 9) { RQ.bad = 0; if (RQ.k > 0 && ++RQ.good >= RQ.need) { RQ.trial = 3; rqSet(RQ.k - 1); } }
   else RQ.bad = RQ.good = 0;
 }
+// APP = abierta desde el ícono de la pantalla de inicio (sin barras de ningún tipo). ROT = teléfono en vertical: el juego se gira 90° para llenar igual la pantalla
+const APP = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+let ROT = false; const VP = document.createElement('div'); VP.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;visibility:hidden;pointer-events:none'; document.body.appendChild(VP);
 function fit() {
-  const vw = innerWidth, vh = innerHeight, asp = vw / Math.max(1, vh), nW = asp >= 16 / 9 ? clamp(Math.round(720 * asp / 2) * 2, 1280, 1920) : 1280, st = document.getElementById('stage'), dpr = window.devicePixelRatio || 1;
+  let pw = innerWidth, ph = innerHeight; if (APP) { pw = Math.max(pw, VP.offsetWidth); ph = Math.max(ph, VP.offsetHeight); }   // desde el ícono, iOS a veces informa un alto menor que el real
+  ROT = TOUCH && ph > pw * 1.15; const vw = ROT ? ph : pw, vh = ROT ? pw : ph, wr = document.getElementById('wrap').style; wr.right = wr.bottom = 'auto'; wr.width = pw + 'px'; wr.height = ph + 'px';
+  const asp = vw / Math.max(1, vh), nW = asp >= 16 / 9 ? clamp(Math.round(720 * asp / 2) * 2, 1280, 1920) : 1280, st = document.getElementById('stage'), dpr = window.devicePixelRatio || 1;
   // el escenario se ajusta a píxeles reales enteros para que el lienzo case 1:1 con la pantalla
-  const dw = Math.max(1, Math.floor(Math.min(vw, vh * nW / 720) * dpr + 1e-6)), dh = Math.max(1, Math.round(dw * 720 / nW)); st.style.width = dw / dpr + 'px'; st.style.height = dh / dpr + 'px';
-  { const se = document.getElementById('sa'), sa = se ? getComputedStyle(se) : null, r = st.getBoundingClientRect(), k = 720 / Math.max(1, r.height), pv = n => sa ? (parseFloat(sa[n]) || 0) : 0; G.sT = clamp((pv('paddingTop') - r.top) * k, 0, 160); G.sL = clamp((pv('paddingLeft') - r.left) * k, 0, 140); G.sR = clamp((pv('paddingRight') - (vw - r.right)) * k, 0, 140); }
+  const dw = Math.max(1, Math.floor(Math.min(vw, vh * nW / 720) * dpr + 1e-6)), dh = Math.max(1, Math.round(dw * 720 / nW)), cw = dw / dpr, ch = dh / dpr; st.style.width = cw + 'px'; st.style.height = ch + 'px'; st.style.transform = ROT ? 'rotate(90deg)' : '';
+  { // márgenes seguros en el sentido del juego (girado: su izquierda es el borde de arriba del teléfono)
+    const se = document.getElementById('sa'), sa = se ? getComputedStyle(se) : null, pv = n => sa ? (parseFloat(sa['padding' + n]) || 0) : 0, k = 720 / Math.max(1, ch), ex = (vw - cw) / 2, ey = (vh - ch) / 2;
+    const iT = Math.max(0, pv(ROT ? 'Right' : 'Top') - ey), iL = Math.max(0, pv(ROT ? 'Top' : 'Left') - ex), iR = Math.max(0, pv(ROT ? 'Bottom' : 'Right') - ex), q = APP ? .45 : 1;
+    // arriba el notch no estorba (está a media altura): los marcadores se pegan a la esquina y sólo esquivan la curva de la pantalla
+    G.bar = !APP && iT * k > 20; G.sT = clamp(iT * k, 0, 160); G.sL = clamp(iL * k * q, 0, 140); G.sR = clamp(iR * k * q, 0, 140); G.iR = clamp(iR * k, 0, 140);
+    st.style.setProperty('--pl', iL * (APP ? .4 : .6) + 'px'); st.style.setProperty('--pr', iR * .6 + 'px'); st.style.setProperty('--pt', iT + 'px'); }
   const m = clamp(Math.min(dw / nW, Math.sqrt(PXB / (nW * 720))), 1, 3), bq = m <= 1.15 ? 1 : m <= 1.55 ? 1.5 : 2, nw = nW !== W;
   if (nw || Math.abs(m - RSM) > .004 || dw !== RQ.dw || dh !== RQ.dh) { W = nW; RSM = m; BQ = RQ.bq0 = bq; RQ.dw = dw; RQ.dh = dh; RQ.exact = Math.abs(m - dw / nW) < 1e-9; rqReset(); setRS(); if (TH) { TH = buildTheme(TH.id); if (nw) initAmb(); } }
 }
-let _ft = 0; const refit = () => { clearTimeout(_ft); _ft = setTimeout(fit, 150); }; addEventListener('resize', refit); addEventListener('orientationchange', refit);
+let _ft = 0; const refit = () => { clearTimeout(_ft); _ft = setTimeout(() => { fit(); _ft = setTimeout(fit, 500); }, 120); }; addEventListener('pageshow', refit); document.addEventListener('visibilitychange', refit);
+// fuera del ícono, donde el navegador lo permita, el primer toque pide pantalla completa
+if (TOUCH && !APP && window.top === window) addEventListener('pointerup', () => { const d = document.documentElement; try { if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => { }); } catch (e) { } }, { once: true }); addEventListener('resize', refit); addEventListener('orientationchange', refit);
 function frame(ts) {
   if (document.body.dataset.mode !== G.mode) document.body.dataset.mode = G.mode; const now = ts / 1000, rdt = Math.min(.034, Math.max(.001, now - (G.last || now - .016))); G.last = now; G.rt += rdt;
   const d = ts - RQ.last, t0 = performance.now(); RQ.last = ts; step(rdt); render();

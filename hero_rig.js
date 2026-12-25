@@ -158,13 +158,13 @@ function runFoot(ph) {
    kv = velocidad real / velocidad de carrera: al arrancar y al frenar la zancada crece y mengua con ella (sale de la guardia y vuelve a ella) */
 function spRunH(p) {
   const ph = p.runT * 13 / TAU, c1 = Math.cos(ph * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .1) * 2 * TAU), n = runFoot(ph), f = runFoot(ph + .5);
-  const S = sp({ hx: 1 + .8 * s1, hy: -51.5 + 1.1 * b, ln: .34 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: -.18 + .02 * b, tw: -.1 - .24 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.26 - .01 * b, sq: 1 - .012 * b,
+  const S = sp({ hx: 1 + .8 * s1, hy: -51.5 + 1.1 * b, ln: .57 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: .02 + .02 * b, tw: -.1 - .24 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.36 - .01 * b, sq: 1 - .012 * b,
     two: 0, nx: -9 - 2.2 * c1, ny: 24.5 + 1.2 * b, bx: 5 + 13 * c1, by: 22.5 - 3.5 * c1 * c1 - 1.5 * c1, op: .4 });
   spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += .1 * k * k; return S;
 }
 function spRunL(p) {
   const ph = p.runT * 13 / TAU, c1 = Math.cos(ph * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .1) * 2 * TAU), n = runFoot(ph), f = runFoot(ph + .5);
-  return sp({ hx: 1 + .8 * s1, hy: -52 + 1.1 * b, ln: .32 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: -.18 + .02 * b, tw: -.34 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.22 - .01 * b, sq: 1 - .012 * b,
+  return sp({ hx: 1 + .8 * s1, hy: -52 + 1.1 * b, ln: .54 + .022 * Math.cos((ph - .04) * 2 * TAU), bd: .02 + .02 * b, tw: -.34 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], ap: 0, nk: -.31 - .01 * b, sq: 1 - .012 * b,
     two: 0, wm: 1, nx: 0 - 15 * c1, ny: 21 + 3 * c1 - 2 * c1 * c1, bx: 4 + 14 * c1, by: 21 - 3 * c1 - 2 * c1 * c1, ka: 2.35 - .35 * c1, kb: 2.35 + .35 * c1, ea: -1, eb: -1, sa: 2.45 });
 }
 const runK = p => sst(.04, .92, clamp(Math.abs(p.vx || 0) / 390, 0, 1));

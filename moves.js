@@ -8,7 +8,8 @@
    hit  : [inicio, fin] de la ventana de golpe como fracción de dur; la hoja debe barrer delante de ella en esa ventana
    dmg, post (daño de postura al jefe), reach (alcance lógico hacia delante), step (impulso hacia delante),
    launch (velocidad vertical que da a enemigos pequeños; 0 = no lanza), big (golpe pesado: más pausa de impacto y temblor)
-   Los ids y nombres de campo NO deben cambiar; los números sí se pueden ajustar. */
+   Los ids y nombres de campo NO deben cambiar; los números sí se pueden ajustar.
+   hits (opcional): número de impactos repartidos en la ventana; rise (opcional): velocidad vertical que gana ELLA al empezar. */
 const MOVES = {
   1:  { key: 'L1', w: 'light', air: false, dur: .22, hit: [.22, .60], dmg: 6,  post: 1.5, reach: 118, step: 190, launch: 0,   big: false, desc: 'corte rápido con la hoja derecha' },
   2:  { key: 'L2', w: 'light', air: false, dur: .22, hit: [.22, .60], dmg: 7,  post: 1.5, reach: 118, step: 190, launch: 0,   big: false, desc: 'revés con la hoja izquierda' },
@@ -22,6 +23,9 @@ const MOVES = {
   10: { key: 'AL2', w: 'light', air: true, dur: .20, hit: [.20, .62], dmg: 7,  post: 1.5, reach: 120, step: 0,   launch: 0,   big: false, desc: 'corte aéreo 2' },
   11: { key: 'AL3', w: 'light', air: true, dur: .30, hit: [.22, .62], dmg: 11, post: 2.5, reach: 136, step: 0,   launch: 0,   big: false, desc: 'giro aéreo con las dos hojas' },
   12: { key: 'AH', w: 'heavy', air: true, dur: 9,   hit: [0, 1],     dmg: 26, post: 9,  reach: 110, step: 0,   launch: 0,   big: true,  desc: 'caída en picada con el espadón hacia abajo; termina al tocar el suelo con impacto en área' },
-  13: { key: 'CT', w: 'heavy', air: false, dur: .56, hit: [.20, .56], dmg: 74, post: 28, reach: 226, step: 640, launch: 0,   big: true,  desc: 'contragolpe tras parada perfecta: rueda completa del espadón' }
+  13: { key: 'CT', w: 'heavy', air: false, dur: .56, hit: [.20, .56], dmg: 74, post: 28, reach: 226, step: 640, launch: 0,   big: true,  desc: 'contragolpe tras parada perfecta: rueda completa del espadón' }  ,
+  /* --- combo ascendente (nuevo): tras el lanzador 7 ella sube con el enemigo --- */
+  14: { key: 'RS', w: 'light', air: true,  dur: .52, hit: [.10, .86], dmg: 5,  post: 2,  reach: 130, step: 0, launch: 520, big: false, hits: 4, rise: 760, desc: 'espiral ascendente: despega girando con las dos hojas, golpea 4 veces mientras sube y arrastra al enemigo hacia arriba' },
+  15: { key: 'AF', w: 'heavy', air: true,  dur: .50, hit: [.38, .70], dmg: 34, post: 16, reach: 190, step: 0, launch: -1500, big: true, hits: 1, rise: 0, desc: 'remate aéreo: voltereta en el aire y tajo descendente con el espadón que estrella al enemigo contra el suelo (launch negativo = lo lanza hacia abajo)' }
 };
 /* Estado extra: p.state === 'charge' mientras se mantiene pesado en el suelo (p.chargeT = segundos cargando, tope 1.0). */

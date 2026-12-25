@@ -149,33 +149,47 @@ function spReady(p) {
   const t = p.time, br = Math.sin(t * 2.6), b2 = Math.sin(t * 2.6 - 1.1), sw = Math.sin(t * 1.1 + .4), S = ready0();
   S.hy += br * 1.2; S.hx += sw * 1.4; S.ln += b2 * .025; S.bd -= br * .025; S.by += b2 * .9; S.ny += b2 * 1.1; S.nx += sw * .8; S.ka += b2 * .05; S.kb -= br * .04; S.nk += b2 * .03; return S;
 }
-/* pie en carrera (sobre la punta): fase 0 = contacto; devuelve [x, y, cabeceo]. El apoyo recorre 55.6 u en el 38 % del ciclo = 390 px/s (velocidad de carrera): el pie no patina.
-   El vuelo sale y llega con la velocidad del apoyo (sin tirón), con el talón recogido atrás y la punta estirada */
-const R_ON = 21, R_OFF = -34.6;   /* apoyo casi bajo el cuerpo y empuje largo atrás (55.6 u) */
+/* ---------- marcha: ciclo de carrera hecho desde las articulaciones ----------
+   Fase 0 = el pie toca el suelo. Apoyo (38 %): el pie queda quieto en el mundo, rueda del mediopié a la punta y empuja atrás.
+   Vuelo (62 %): lo mandan los ángulos de cadera, rodilla y tobillo de una zancada humana: extensión → talón al glúteo → la rodilla adelanta → la pierna se estira y retrocede antes de pisar */
+const R_ST = .38, R_ON = 18, R_OFF = -37.6, R_HY = -56, R_AMP = 2.2, R_V = (R_OFF - R_ON) / R_ST;
+const runHy = ph => R_HY + R_AMP * Math.cos((ph - .19) * 2 * TAU);   /* más baja a mitad del apoyo, más alta en el vuelo */
+const RSW = (() => {                                                /* claves del vuelo: [fracción, flexión de cadera°, flexión de rodilla°, punta°] → pie [x, y, cabeceo] */
+  const K = [[.17, -16, 52, 22], [.38, 6, 92, 16], [.6, 27, 82, 8], [.8, 36, 50, 2]], D = Math.PI / 180, o = [[0, R_OFF, 0, 1.08]];
+  for (const [u, h, k, pf] of K) {
+    const a = h * D, b = (h - k) * D, pit = (k - h + pf) * D, ax = 29 * Math.sin(a) + 26 * Math.sin(b), ay = runHy(R_ST + (1 - R_ST) * u) + 29 * Math.cos(a) + 26 * Math.cos(b), c = Math.cos(pit), s = Math.sin(pit);
+    o.push([u, ax - (8 - 8 * c + 5 * s), Math.min(-1.2, ay + 8 * s + 5 * c), pit]);
+  }
+  o.push([1, R_ON, 0, .08]); return o;
+})();
 function runFoot(ph) {
-  ph -= Math.floor(ph); const ST = .38;
-  if (ph < ST) { const k = ph / ST; return [lerp(R_ON, R_OFF, k), 0, k < .4 ? lerp(.2, .1, sst(0, .4, k)) : lerp(.1, 1.08, Math.pow((k - .4) / .6, 1.4))]; }
-  const k = (ph - ST) / (1 - ST), k2 = k * k, k3 = k2 * k, m0 = -90.7, m1 = -60;
-  return [(2 * k3 - 3 * k2 + 1) * R_OFF + (k3 - 2 * k2 + k) * m0 + (-2 * k3 + 3 * k2) * R_ON + (k3 - k2) * m1, -15 * Math.sin(Math.PI * Math.pow(k, .55)), k < .2 ? lerp(1.08, 1.2, sst(0, .2, k)) : lerp(1.2, .2, sst(.2, .8, k))];
+  ph -= Math.floor(ph);
+  if (ph < R_ST) { const k = ph / R_ST; return [lerp(R_ON, R_OFF, k), 0, k < .45 ? lerp(.08, .05, k / .45) : lerp(.05, 1.08, Math.pow((k - .45) / .55, 1.7))]; }
+  const u = (ph - R_ST) / (1 - R_ST), n = RSW.length, vE = [0, R_V * (1 - R_ST), 0, 0], v0 = [0, R_V * (1 - R_ST), -14, 1.7 * 1.03 / (.55 * R_ST) * (1 - R_ST) * .5]; let i = 1; while (i < n - 1 && RSW[i][0] < u) i++;
+  const A = RSW[i - 1], B = RSW[i], h = B[0] - A[0], q = (u - A[0]) / h, q2 = q * q, q3 = q2 * q, o = [];
+  for (let f = 1; f < 4; f++) { const m0 = i > 1 ? (B[f] - RSW[i - 2][f]) / (B[0] - RSW[i - 2][0]) : v0[f], m1 = i < n - 1 ? (RSW[i + 1][f] - A[f]) / (RSW[i + 1][0] - A[0]) : vE[f];
+    o.push((2 * q3 - 3 * q2 + 1) * A[f] + (q3 - 2 * q2 + q) * h * m0 + (-2 * q3 + 3 * q2) * B[f] + (q3 - q2) * h * m1); }
+  o[1] = Math.min(0, o[1]); return o;
 }
-/* esqueleto en carrera, igual que un cuerpo real:
-   · la cadera baja al cargar el peso (mitad del apoyo) y sube en el vuelo; · el tronco cae hacia delante desde el tobillo, más al arrancar y menos a velocidad constante;
-   · en cada apoyo el tórax cede un poco y se recupera; · los hombros giran al revés que la cadera y el brazo libre va con la pierna contraria;
-   · el brazo del espadón va estirado atrás, tirando de la hoja */
+/* brazo en péndulo desde el hombro: k = -1 atrás · +1 adelante; el codo (~90°) se cierra al ir adelante y se abre atrás. Devuelve la mano relativa al hombro */
+function armSw(k, kl, amp) { const a = -.12 + .66 * amp * k, e = a + 1.5 + .3 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
+/* tronco: cae hacia delante desde el tobillo (más al arrancar), cede en cada apoyo y se recupera con retraso de pelvis a cabeza; hombros contra caderas.
+   Pequeñas variaciones lentas que no se repiten: ningún paso es igual al anterior */
 function runBody(p) {
-  const ph = p.runT * 13 / TAU, c1 = Math.cos((ph - .04) * TAU), s1 = Math.sin(ph * TAU), b = Math.cos((ph - .19) * 2 * TAU), b2 = Math.cos((ph - .25) * 2 * TAU), go = 1 - sst(.05, .5, p.st_t);
-  return { ph, c1, s1, b, n: runFoot(ph), f: runFoot(ph + .5), o: { hx: .8 * s1, hy: -52.6 + 2.3 * b, ln: .33 + .16 * go + .03 * b2, bd: .03 + .05 * b2, nk: -.25 - .1 * go - .06 * b2, sq: 1 - .012 * b, ap: 0 } };
+  const ph = p.runT * 13 / TAU, t = p.time, wv = (l, n) => Math.cos((ph - l) * n * TAU), v1 = Math.sin(t * 1.31) * .6 + Math.sin(t * 2.17 + 1) * .4, v2 = Math.sin(t * 1.73 + 2) * .6 + Math.sin(t * .83) * .4, go = 1 - sst(.05, .55, p.st_t);
+  const n = runFoot(ph), f = runFoot(ph + .5); n[1] *= 1 + .07 * v1; f[1] *= 1 - .07 * v2;
+  return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .3 + .15 * go + .026 * wv(.27, 2) + .016 * v1, bd: .03 + .05 * wv(.31, 2), nk: -.2 - .1 * go - .05 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
 }
 function spRunH(p) {
-  const { ph, c1, b, n, f, o } = runBody(p);
-  const S = sp(Object.assign(o, { tw: -.22 - .3 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
-    two: 0, nx: -20 - 2.4 * c1, ny: 20.5 + 1.2 * b, bx: 5 + 15 * c1, by: 20 - 6 * c1 * c1 - 2.5 * c1, op: .4 }));
-  spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += .1 * k * k; return S;
+  const { ph, c1, c2, b, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1);
+  const S = sp(Object.assign(o, { tw: -.18 - .32 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
+    two: 0, nx: -20 - 2.8 * c2 + .6 * v2, ny: 20.5 + 1.5 * Math.cos((ph - .26) * 2 * TAU), bx: h[0], by: h[1], op: .35 }));
+  spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += (.08 + .03 * v2) * k * k; return S;
 }
 function spRunL(p) {
-  const { c1, n, f, o } = runBody(p);
+  const { c1, c2, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1), g = armSw(-c1, -c2, 1 + .08 * v2);
   return sp(Object.assign(o, { tw: -.36 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
-    two: 0, wm: 1, nx: 0 - 15 * c1, ny: 21 + 3 * c1 - 2 * c1 * c1, bx: 4 + 14 * c1, by: 21 - 3 * c1 - 2 * c1 * c1, ka: 2.35 - .35 * c1, kb: 2.35 + .35 * c1, ea: -1, eb: -1, sa: 2.45 }));
+    two: 0, wm: 1, nx: g[0], ny: g[1], bx: h[0], by: h[1], ka: 2.35 - .35 * c2, kb: 2.35 + .35 * c2, ea: -1, eb: -1, sa: 2.45 }));
 }
 const runK = p => sst(.04, .92, clamp(Math.abs(p.vx || 0) / 390, 0, 1));
 function spRun(p, lk) {
@@ -491,7 +505,8 @@ function poFin(po) {
 }
 /* aterrizaje de gata: se hunde blanda sobre las rodillas, rebota un poco por encima y se asienta. t = segundos desde que tocó el suelo */
 function landK(t) { const x = t / .06; return x * Math.exp(1 - x) - .16 * sst(.17, .3, t) * (1 - sst(.3, .5, t)); }
-const BW = { idle: 15, run: 19, jump: 22, fall: 20, dash: 36, guard: 30, hurt: 44, cast: 30, dead: 24, charge: 17 };
+const TURN_T = .2;
+const BW = { idle: 13, run: 19, jump: 22, fall: 20, dash: 36, guard: 30, hurt: 44, cast: 30, dead: 24, charge: 17 };
 function heroPose(p) {
   let S; const st = p.state, lk = st === 'atk' || st === 'charge' ? 0 : seaxK(p); let bw = BW[st] || 18;
   switch (st) {
@@ -510,6 +525,8 @@ function heroPose(p) {
   if (p.onG !== false && p.landT !== 0 && tl >= 0 && tl < .5 && st !== 'dead' && !S.rot) { const q = landK(tl), g = S.gc < .5 && S.wm < .5 && S.lz < .5 && S.sa > 2.3 && S.sa < 3.6;
     S.hy += 8.5 * q; S.bd += .1 * q; S.ln += .09 * q; S.nk += .12 * q; S.sq *= 1 - .07 * Math.max(0, q); S.pl *= 1 - .6 * Math.max(0, q); S.pr *= 1 - .6 * Math.max(0, q); S.ny += 2 * q; S.by += 3 * q;
     if (g && (st === 'idle' || st === 'run')) spRest(S); }
+  /* media vuelta: el cuerpo pivota sobre su eje (de perfil a perfil) en vez de invertirse en un cuadro */
+  if (p.turnT > 0 && (st === 'idle' || st === 'run') && !S.yw) { const k = clamp(p.turnT / TURN_T, 0, 1); S.yw = Math.PI * (k * k * (3 - 2 * k)); S.hy += 1.8 * Math.sin(Math.PI * k); }
   const po = spPose(S); po.gy = Math.max(0, (GY - p.y) / HSC); po.t = p.time; po.tag = st === 'atk' ? 'atk' + p.atkN : st; po.stt = p.st_t; po.bw = bw; return poFin(po);
 }
 /* ---------- mezcla entre poses: inercial. La pose mostrada sigue SIEMPRE a la pose objetivo sin retraso; al cambiar de estado (o reiniciarse el mismo) la diferencia

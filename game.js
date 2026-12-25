@@ -281,6 +281,7 @@ function die() { P.hp = 0; pset('dead'); G.slow = 1; G.deaths++; G.mode = 'dead'
 function updatePlayer(dt) {
   P.time += dt; P.st_t += dt; P.inv -= dt; P.dashCd -= dt; P.counterT -= dt; P.comboT -= dt; P.since += dt; P.jumpT += dt; if (P.comboT <= 0) P.combo = 0;
   P.dhp = P.dhp > P.hp ? Math.max(P.hp, P.dhp - 60 * dt) : P.hp;
+  if (P.turnT > 0) P.turnT = Math.max(0, P.turnT - dt);
   const s = P.state, dir = (K.R ? 1 : 0) - (K.L ? 1 : 0), free = s === 'idle' || s === 'run' || s === 'jump' || s === 'fall', up = !!(K.J || K.U);
   if (s !== 'charge' && !(s === 'atk' && P.atkN === 8)) P.chargeT = 0;
   const tryDash = b => { if (P.dashCd <= 0 && (P.onG || !P.airDash) && took('X', b)) { if (dir) P.face = dir; pset('dash'); P.solar = 0; P.vx = P.face * 940; P.vy = 0; P.inv = Math.max(P.inv, .26); P.dashCd = .5; if (!P.onG) P.airDash = true; sfx.dash(); if (P.onG) { leaves(P.x, P.y, 10, 260, 1); dust(P.x - P.face * 14, GY, 6, 210, -P.face, 1.1); } return true; } return false; };
@@ -291,7 +292,7 @@ function updatePlayer(dt) {
   else if (free) {
     // arranca y frena con rampa; al invertir el sentido derrapa un instante (frenada más fuerte) en vez de girar en seco
     { const rev = dir && P.vx * dir < -40; P.vx = appr(P.vx, dir * 390, dt * (P.onG ? (rev ? 6400 : dir ? 3400 : 3900) : (rev ? 3400 : 2500))); if (rev && P.onG && Math.random() < dt * 40) dust(P.x + Math.sign(P.vx) * 16, GY, 1, 110, Math.sign(P.vx), .7); }
-    if (dir) P.face = dir;
+    if (dir) { if (dir !== P.face && P.onG) P.turnT = (P.turnT > 0 ? Math.max(0, TURN_T - P.turnT) : TURN_T) + dt; P.face = dir; }
     // ↑ + pesado = lanzador directo; ↑ + ligero = espiral ascendente directa (también si el salto acaba de despegar)
     const early = P.onG || (P.jumpT < .12 && P.jumps === 1);
     if (has('H') && up && P.counterT <= 0 && early) { delete KP.H; delete KP.J; startMove(7); }
@@ -303,8 +304,8 @@ function updatePlayer(dt) {
       else if (took('S1')) skill(0); else if (took('S2')) skill(1); else if (took('S3')) skill(2);
       if (took('P')) { if (P.pot > 0 && P.hp < P.max) { P.pot--; P.hp = Math.min(P.max, P.hp + 90); sfx.heal(); glows(P.x, P.y - 60, 26, '140,255,190', 160, 1.1); pop(P.x, P.y - 150, '+90', '#9fffc0', 22); } }
     }
-    if (P.state === s) { const ns = P.onG ? (Math.abs(P.vx) > 40 ? 'run' : 'idle') : (P.vy < 0 ? 'jump' : 'fall'); if (ns !== s) pset(ns); }
-    if (P.state === 'run') { P.runT += dt; if (Math.random() < dt * 9) leaves(P.x - P.face * 10, P.y, 1, 150, 1); if (Math.random() < dt * 8) dust(P.x - P.face * 14, GY, 1, 70, -P.face, .6); }
+    if (P.state === s) { const ns = P.onG ? (Math.abs(P.vx) > 40 ? 'run' : 'idle') : (P.vy < 0 ? 'jump' : 'fall'); if (ns !== s) { if (ns === 'run' && s === 'idle' && P.st_t > .25) P.runT = .035; pset(ns); } }
+    if (P.state === 'run') { P.runT += dt * clamp(Math.abs(P.vx) / 390, .45, 1.1); if (Math.random() < dt * 9) leaves(P.x - P.face * 10, P.y, 1, 150, 1); if (Math.random() < dt * 8) dust(P.x - P.face * 14, GY, 1, 70, -P.face, .6); }
   }
   else if (s === 'guard') { if (P.onG) P.vx = appr(P.vx, 0, dt * 3000); if (tryDash()) { } else if (tryAtk()) { } else if (!K.G && P.st_t > .18) pset('idle'); }
   else if (s === 'charge') {

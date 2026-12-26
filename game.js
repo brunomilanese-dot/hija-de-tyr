@@ -40,7 +40,12 @@ const STORY = {
   ]
 };
 // d = draugr · w = fuego fatuo (dispara) · s = escudero (bloquea de frente) · b = brasa (corre y estalla)
-const WAVES = [[['d'], ['d', 'd'], ['d', 'w', 'd']], [['d', 's'], ['d', 'b', 'w'], ['s', 'b', 'd', 'w']], [['s', 'b', 'd', 'w', 'w'], ['s', 's', 'b', 'b', 'd', 'w']]];
+const WAVES = [
+  [['d'], ['d', 'd'], ['w', 'd', 'w'], ['d', 'd', 'w'], [['s', 'd'], ['d', 'd', 'w']]],
+  [['d', 's'], ['b', 'd', 'b'], ['d', 'b', 'w'], [['s', 'd', 'w'], ['b', 'b', 'd']], [['s', 'b', 'd', 'w'], ['s', 'd', 'w', 'w']]],
+  [['s', 'b', 'd', 'w'], [['w', 'w', 'b'], ['d', 'b', 'w', 'w']], [['s', 's', 'd', 'w'], ['b', 'b', 'd']], [['s', 's', 'b', 'd', 'w'], ['s', 'b', 'b', 'd', 'w', 'w']]]];
+// qué técnica debe saberse al superar cada encuentro (actos I y II), dónde va el puente (índice del encuentro que se pelea sobre él) y dónde la casa larga
+const LV_AT = [[0, 1, 2, 2, 3], [4, 4, 5, 5, 6]], BRIDGE_AT = [2, -1, 1], HALL_AT = [3, 3, 2];
 /* ---------- senda de Týr: técnicas que se aprenden avanzando ----------
    Seis técnicas, una por cada una de las seis cosas imposibles con que los enanos trenzaron la cinta Gleipnir (Edda prosaica).
    P.lv = técnicas aprendidas (0-6); P.wl = nivel del espadón (1-3). Una partida nueva empieza en 0 y 1. */
@@ -660,10 +665,12 @@ function initAmb() {
 }
 function startAct(i, atBoss) {
   G.act = i; TH = buildTheme(i); enemySprites(i); enemies = []; projs = []; haz = []; fx = []; parts = []; texts = []; queue = []; decals = []; boss = null; G.lock = null; G.goT = 0; G.slow = 0; G.hitstop = 0; G.shake = 0;
-  const n = WAVES[i].length; G.enc = WAVES[i].map((w, k) => ({ x: 1150 + k * 1250, w, done: !!atBoss, active: false })); G.enc.forEach((e, k) => e.x = W / 2 + 520 + k * (W + 60)); G.AW = W + 420; G.bx0 = W / 2 + 520 + n * (W + 60) - W / 2 + 200; G.L = G.bx0 + G.AW; G.reached = !!atBoss;
+  // cada encuentro puede traer una segunda tanda de refuerzos; entre encuentros hay tramos de camino (más largos donde va el puente)
+  const n = WAVES[i].length; G.enc = WAVES[i].map((w, k) => { const two = Array.isArray(w[0]); return { x: 0, w: two ? w[0] : w, w2: two ? w[1] : null, done: !!atBoss, active: false }; });
+  { let x = W / 2 + 520; G.enc.forEach((e, k) => { if (k) x += W + 360 + (k === BRIDGE_AT[i] ? 520 : 0) + (k === BRIDGE_AT[i] + 1 ? 520 : 0); e.x = x; }); G.AW = W + 420; G.bx0 = x + W / 2 + 460; G.L = G.bx0 + G.AW; } G.reached = !!atBoss;
   Object.assign(P, { hp: P.max, dhp: P.max, pot: P.potMax, fury: Math.max(P.fury, 40), x: atBoss ? G.bx0 + 140 : 180, y: GY, vx: 0, vy: 0, inv: 0, face: 1, counterT: 0, combo: 0, onG: true, trail: [], trail2: [], solar: 0, chargeT: 0, buf: null, q: [], airN: 0, lastN: 0, since: 9, jumpT: 9, rsUsed: false, afUsed: false, rising: false, glide: 0, jumps: 0, landT: 0 }); pset('idle'); G.look = 90;
   // escenografía: un puente colgante antes del primer encuentro y lienzos a contraluz (se pelea en sombras detrás de ellos) en el segundo
-  G.bridge = i === 1 ? null : { x0: 300, x1: 840 }; G.veils = G.enc.length > 1 ? [{ x0: G.enc[1].x - 60, w: 520 }] : [];
+  { const b = G.enc[BRIDGE_AT[i]], h = G.enc[HALL_AT[i]]; G.bridge = b ? { x0: b.x - W / 2 - 460, x1: b.x + W / 2 + 460 } : null; G.hall = h ? { x0: h.x - W / 2 - 150, x1: h.x + W / 2 + 150 } : null; G.veils = h ? [{ x0: h.x - 330, w: 300 }, { x0: h.x + 90, w: 300 }] : []; }
   G.cam = clamp(P.x - 500, 0, G.L - W); initAmb(); initChains(); G.mode = 'play'; setMusic('explore', i); G.banner = { t: 0, title: TH.title, sub: TH.sub }; G.hintT = i === 0 && !atBoss ? 20 : 0; if (P.wlNew) { P.wlNew = false; G.learn = { t: 0, w: P.wl }; } snap();
 }
 // ilustraciones de la historia (pintadas por Gemini), una por pantalla de acto
@@ -681,7 +688,7 @@ function updateEncounters(dt) {
     for (const e of G.enc) if (!e.done && P.x > e.x - W * .22) { e.active = true; G.lock = [e.x - W / 2, e.x + W / 2]; e.w.forEach((k, i) => queue.push({ k, x: i % 2 ? e.x - W / 2 + 120 + Math.random() * 80 : e.x + W / 2 - 200 + Math.random() * 80, d: i ? .55 : .1 })); setMusic('combat'); break; }
     if (!boss && G.enc.every(e => e.done) && P.x > G.bx0 + 330) { G.lock = [G.bx0, G.bx0 + G.AW]; G.reached = true; boss = mkBoss(G.act, G.bx0 + G.AW - 180); setMusic('boss', G.act); G.bossBanner = 0; P.vx = 0; }
   } else {
-    const e = G.enc.find(e => e.active); if (e && !queue.length && !enemies.length) { e.active = false; e.done = true; if (G.act < 2 && P.lv < Math.min(6, G.act * 3 + G.enc.indexOf(e) + 1)) learn(); G.lock = null; G.goT = 2.6; setMusic('explore'); P.hp = Math.min(P.max, P.hp + 15); }
+    const e = G.enc.find(e => e.active); if (e && !queue.length && !enemies.length) { if (e.w2 && !e.w2d) { e.w2d = true; e.w2.forEach((k, i) => queue.push({ k, x: i % 2 ? e.x - W / 2 + 120 + Math.random() * 80 : e.x + W / 2 - 200 + Math.random() * 80, d: i ? .5 : .8 })); pop(P.x, P.y - 190, 'LLEGAN MÁS', '#ffd08a', 14, 1); sfx.warn(1); return; } e.active = false; e.done = true; if (G.act < 2 && P.lv < (LV_AT[G.act][G.enc.indexOf(e)] || 0)) learn(); G.lock = null; G.goT = 2.6; setMusic('explore'); P.hp = Math.min(P.max, P.hp + 15); }
   }
 }
 function stepPlay(rdt) {
@@ -987,21 +994,53 @@ const SCN = [{ sky: ['rgba(255,214,150,0)', '#e9b46a', '#5a3418'], wood: ['#6e44
   { sky: ['rgba(170,200,240,0)', '#7f9cc8', '#0c1430'], wood: ['#3a4666', '#55658c', '#1c2440'], rope: '#0e1428', cloth: ['rgba(214,236,255,.9)', 'rgba(150,196,240,.92)'], ink: 'rgba(40,70,130,.45)', sil: '#0c1838' }];
 // puente colgante sobre un barranco: el barranco, las tablas y la baranda del fondo van detrás de los personajes; la baranda de delante, por encima
 function drawBridge(back) {
-  const b = G.bridge; if (!b || b.x1 < G.cam - 80 || b.x0 > G.cam + W + 80) return; const c = SCN[TH.id], L = b.x1 - b.x0, sag = x => Math.sin(clamp((x - b.x0) / L, 0, 1) * Math.PI);
-  const rope = (y0, k, lw, col) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); for (let x = b.x0 - 26; x <= b.x1 + 26; x += 13) { const y = y0 + sag(x) * k; x === b.x0 - 26 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); };
-  const post = (x, h, w) => { const g = ctx.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, c.wood[2]); g.addColorStop(.5, c.wood[1]); g.addColorStop(1, c.wood[2]); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, GY + 16); ctx.lineTo(x - w * .8, GY - h); ctx.lineTo(x, GY - h - 9); ctx.lineTo(x + w * .8, GY - h); ctx.lineTo(x + w, GY + 16); ctx.fill(); ctx.strokeStyle = c.rope; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x - w * .86, GY - h + 14 + k * 5); ctx.lineTo(x + w * .86, GY - h + 11 + k * 5); ctx.stroke(); } };
+  const b = G.bridge; if (!b || b.x1 < G.cam - 120 || b.x0 > G.cam + W + 120) return; const c = SCN[TH.id], L = b.x1 - b.x0, sag = x => Math.sin(clamp((x - b.x0) / L, 0, 1) * Math.PI);
+  const rope = (y0, k, lw, col) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); for (let x = b.x0 - 40; x <= b.x1 + 40; x += 16) { const y = y0 + sag(x) * k; x === b.x0 - 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); };
+  const tower = (x, h, w) => { const g = ctx.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, c.wood[2]); g.addColorStop(.5, c.wood[1]); g.addColorStop(1, c.wood[2]); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, GY + 20); ctx.lineTo(x - w * .78, GY - h); ctx.lineTo(x, GY - h - 12); ctx.lineTo(x + w * .78, GY - h); ctx.lineTo(x + w, GY + 20); ctx.fill(); ctx.strokeStyle = c.rope; ctx.lineWidth = 3; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x - w * .86, GY - h + 16 + k * 5); ctx.lineTo(x + w * .86, GY - h + 13 + k * 5); ctx.stroke(); } };
   if (back) {
-    const g = ctx.createLinearGradient(0, GY - 96, 0, H + 60); g.addColorStop(0, c.sky[0]); g.addColorStop(.2, c.sky[1]); g.addColorStop(1, c.sky[2]); ctx.fillStyle = g; ctx.fillRect(b.x0, GY - 96, L, H - GY + 200);
-    ctx.fillStyle = 'rgba(255,255,255,.1)'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(b.x0 + L * (.12 + i * .19) + Math.sin(G.t * .2 + i) * 20, GY + 30 + i % 3 * 26, 110, 12, 0, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = TH.fg; for (const [x, d] of [[b.x0, 1], [b.x1, -1]]) { ctx.beginPath(); ctx.moveTo(x - d * 70, GY - 6); ctx.lineTo(x + d * 20, GY - 3); ctx.lineTo(x + d * 46, GY + 34); ctx.lineTo(x + d * 18, GY + 90); ctx.lineTo(x + d * 40, H + 80); ctx.lineTo(x - d * 70, H + 80); ctx.fill(); }
-    post(b.x0 - 22, 104, 9); post(b.x1 + 22, 104, 9); rope(GY - 96, 34, 3.4, c.rope);
-    ctx.strokeStyle = c.rope; ctx.lineWidth = 1.6; for (let x = b.x0 + 14; x < b.x1; x += 52) { ctx.beginPath(); ctx.moveTo(x, GY - 96 + sag(x) * 34); ctx.lineTo(x + 6, GY - 2 + sag(x) * 3); ctx.stroke(); }
-    rope(GY + 9, 3, 5, c.rope);
-    for (let x = b.x0 - 6, i = 0; x < b.x1; x += 25, i++) { const y = GY - 4 + sag(x) * 3 + (i * 7 % 3) * .6; ctx.fillStyle = c.wood[2]; ctx.fillRect(x, y + 7, 22, 6); ctx.fillStyle = c.wood[i % 3 ? 1 : 0]; ctx.fillRect(x, y, 22, 8); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, 22, 1.6); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + 6 + i % 4 * 3, y + 2, 1.2, 5); }
+    // el barranco: se vuelve a ver el paisaje lejano por el hueco, con bruma al fondo y agujas de roca que suben desde abajo
+    ctx.save(); ctx.beginPath(); ctx.rect(b.x0, -400, L, H + 800); ctx.clip(); const m = ctx.getTransform(); ctx.setTransform(G._m0); drawSky(ctx, TH, G.cam, 40); ctx.setTransform(m);
+    const g = ctx.createLinearGradient(0, GY - 104, 0, H + 40); g.addColorStop(0, c.sky[0]); g.addColorStop(.5, rgba(c.sky[1], .5)); g.addColorStop(1, c.sky[2]); ctx.fillStyle = g; ctx.fillRect(b.x0, GY - 104, L, H - GY + 400);
+    for (let i = 0; i < 7; i++) { const x = b.x0 + L * (.08 + i * .14) + (i % 2) * 40 - (G.cam - b.x0) * .12, hh = 30 + (i * 37 % 70), w = 46 + (i * 53 % 50); ctx.fillStyle = i % 2 ? 'rgba(20,24,44,.5)' : 'rgba(30,34,58,.36)'; ctx.beginPath(); ctx.moveTo(x - w, H + 80); ctx.lineTo(x - w * .5, GY + 70 - hh); ctx.lineTo(x - w * .1, GY + 40 - hh); ctx.lineTo(x + w * .3, GY + 62 - hh); ctx.lineTo(x + w, H + 80); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,255,.13)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(b.x0 + L * (.06 + i * .115) + Math.sin(G.t * .15 + i) * 30, GY + 46 + i % 3 * 30, 170, 13, 0, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    // las dos montañas: un peñasco alto a cada lado que cierra el bosque y la pared de roca que cae a pico
+    for (const [x, d] of [[b.x0, 1], [b.x1, -1]]) { const g3 = ctx.createLinearGradient(x - d * 200, GY - 420, x + d * 60, GY); g3.addColorStop(0, c.wood[1]); g3.addColorStop(.6, c.wood[2]); g3.addColorStop(1, TH.fg); ctx.fillStyle = g3; ctx.beginPath(); ctx.moveTo(x - d * 330, GY + 4); ctx.lineTo(x - d * 300, GY - 210); ctx.lineTo(x - d * 236, GY - 300); ctx.lineTo(x - d * 190, GY - 520); ctx.lineTo(x - d * 120, GY - 470); ctx.lineTo(x - d * 84, GY - 610); ctx.lineTo(x - d * 30, GY - 540); ctx.lineTo(x + d * 6, GY - 330); ctx.lineTo(x + d * 44, GY - 250); ctx.lineTo(x + d * 30, GY - 120); ctx.lineTo(x + d * 62, GY - 40); ctx.lineTo(x + d * 30, GY + 4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.moveTo(x - d * 84, GY - 610); ctx.lineTo(x - d * 30, GY - 540); ctx.lineTo(x + d * 6, GY - 330); ctx.lineTo(x - d * 60, GY - 300); ctx.lineTo(x - d * 100, GY - 440); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.moveTo(x - d * 190, GY - 520); ctx.lineTo(x - d * 120, GY - 470); ctx.lineTo(x - d * 150, GY - 200); ctx.lineTo(x - d * 236, GY - 300); ctx.fill(); }
+    for (const [x, d] of [[b.x0, 1], [b.x1, -1]]) { const g2 = ctx.createLinearGradient(x - d * 60, 0, x + d * 90, 0); g2.addColorStop(0, TH.fg); g2.addColorStop(1, c.wood[2]); ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(x - d * 90, GY - 8); ctx.lineTo(x + d * 14, GY - 4); ctx.lineTo(x + d * 44, GY + 22); ctx.lineTo(x + d * 30, GY + 60); ctx.lineTo(x + d * 76, GY + 96); ctx.lineTo(x + d * 52, GY + 150); ctx.lineTo(x + d * 110, H + 120); ctx.lineTo(x - d * 90, H + 120); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + d * 14, GY - 4); ctx.lineTo(x + d * 44, GY + 22); ctx.lineTo(x + d * 30, GY + 60); ctx.lineTo(x + d * 76, GY + 96); ctx.stroke(); }
+    tower(b.x0 - 30, 150, 11); tower(b.x1 + 30, 150, 11); rope(GY - 142, 62, 3.6, c.rope);
+    ctx.strokeStyle = c.rope; ctx.lineWidth = 1.6; for (let x = b.x0 + 20; x < b.x1; x += 60) { ctx.beginPath(); ctx.moveTo(x, GY - 142 + sag(x) * 62); ctx.lineTo(x + 5, GY - 2 + sag(x) * 3); ctx.stroke(); }
+    rope(GY + 9, 3, 5.5, c.rope);
+    for (let x = b.x0 - 8, i = 0; x < b.x1 + 4; x += 25, i++) { const y = GY - 4 + sag(x) * 3 + (i * 7 % 3) * .6; ctx.fillStyle = c.wood[2]; ctx.fillRect(x, y + 7, 22, 6); ctx.fillStyle = c.wood[i % 3 ? 1 : 0]; ctx.fillRect(x, y, 22, 8); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, 22, 1.6); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + 6 + i % 4 * 3, y + 2, 1.2, 5); }
   } else {
-    rope(GY - 62, 30, 4.6, c.rope); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = b.x0 - 26; x <= b.x1 + 26; x += 13) { const y = GY - 63.6 + sag(x) * 30; x === b.x0 - 26 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
-    ctx.strokeStyle = c.rope; ctx.lineWidth = 2.2; for (let x = b.x0 + 40; x < b.x1; x += 52) { ctx.beginPath(); ctx.moveTo(x, GY - 62 + sag(x) * 30); ctx.lineTo(x - 5, GY + 8 + sag(x) * 3); ctx.stroke(); }
-    post(b.x0 - 34, 72, 11); post(b.x1 + 34, 72, 11);
+    rope(GY - 92, 50, 4.8, c.rope); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = b.x0 - 40; x <= b.x1 + 40; x += 16) { const y = GY - 93.6 + sag(x) * 50; x === b.x0 - 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+    ctx.strokeStyle = c.rope; ctx.lineWidth = 2.2; for (let x = b.x0 + 50; x < b.x1; x += 60) { ctx.beginPath(); ctx.moveTo(x, GY - 92 + sag(x) * 50); ctx.lineTo(x - 5, GY + 8 + sag(x) * 3); ctx.stroke(); }
+    tower(b.x0 - 46, 112, 13); tower(b.x1 + 46, 112, 13);
+  }
+}
+// casa larga: un interior de madera (pared, vigas, faroles y suelo de tablas) dentro del cual cuelgan los lienzos; el marco de la puerta y el techo van por delante
+function drawHall(back) {
+  const h = G.hall; if (!h || h.x1 < G.cam - 160 || h.x0 > G.cam + W + 160) return; const c = SCN[TH.id], L = h.x1 - h.x0, top = GY - 430, warm = TH.id === 2 ? '170,215,255' : '255,190,110';
+  if (back) {
+    const g = ctx.createLinearGradient(0, top, 0, GY); g.addColorStop(0, c.wood[2]); g.addColorStop(.6, c.wood[0]); g.addColorStop(1, c.wood[2]); ctx.fillStyle = g; ctx.fillRect(h.x0, top - 300, L, GY - top + 304);
+    ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2; for (let x = h.x0 + 23; x < h.x1; x += 46) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, GY); ctx.stroke(); }
+    ctx.fillStyle = c.wood[2]; ctx.fillRect(h.x0, GY - 286, L, 16); ctx.fillRect(h.x0, GY - 60, L, 12); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(h.x0, GY - 286, L, 3);
+    // ventanas altas con luz y escudos colgados
+    for (let x = h.x0 + 150, i = 0; x < h.x1 - 100; x += 300, i++) { const wg = ctx.createLinearGradient(0, GY - 400, 0, GY - 310); wg.addColorStop(0, `rgba(${warm},.9)`); wg.addColorStop(1, `rgba(${warm},.35)`); ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(x - 26, GY - 310); ctx.lineTo(x - 26, GY - 380); ctx.quadraticCurveTo(x, GY - 414, x + 26, GY - 380); ctx.lineTo(x + 26, GY - 310); ctx.fill(); ctx.strokeStyle = c.wood[2]; ctx.lineWidth = 5; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, GY - 400); ctx.lineTo(x, GY - 310); ctx.stroke();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const lg = ctx.createLinearGradient(x, GY - 380, x + 150, GY); lg.addColorStop(0, `rgba(${warm},.2)`); lg.addColorStop(1, `rgba(${warm},0)`); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x - 26, GY - 380); ctx.lineTo(x + 26, GY - 380); ctx.lineTo(x + 230, GY); ctx.lineTo(x + 60, GY); ctx.fill(); ctx.restore();
+      const sx = x + 150, sy = GY - 226, cols = ['#8c2a24', '#2c4a7a', '#c9a24a']; ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.arc(sx + 3, sy + 4, 30, 0, TAU); ctx.fill(); ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.arc(sx, sy, 29, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, 29, -.4, 1.1); ctx.fill(); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, 29, Math.PI - .4, Math.PI + 1.1); ctx.fill(); ctx.strokeStyle = '#8f8a86'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, TAU); ctx.stroke(); ctx.fillStyle = '#b8b2aa'; ctx.beginPath(); ctx.arc(sx, sy, 8, 0, TAU); ctx.fill(); }
+    // pilares del fondo
+    for (let x = h.x0 + 300; x < h.x1 - 200; x += 300) { const pg = ctx.createLinearGradient(x - 16, 0, x + 16, 0); pg.addColorStop(0, c.wood[2]); pg.addColorStop(.45, c.wood[1]); pg.addColorStop(1, c.wood[2]); ctx.fillStyle = pg; ctx.fillRect(x - 15, top, 30, GY - top); ctx.fillStyle = c.wood[2]; ctx.fillRect(x - 22, GY - 300, 44, 14); ctx.fillRect(x - 21, GY - 14, 42, 16); }
+    // suelo de tablas
+    const fg = ctx.createLinearGradient(0, GY - 2, 0, H); fg.addColorStop(0, c.wood[1]); fg.addColorStop(1, c.wood[2]); ctx.fillStyle = fg; ctx.fillRect(h.x0, GY - 3, L, H - GY + 300); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.6; for (let x = h.x0; x < h.x1; x += 62) { ctx.beginPath(); ctx.moveTo(x, GY - 3); ctx.lineTo(x - 40, H + 80); ctx.stroke(); } ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(h.x0, GY - 3, L, 2);
+    // faroles
+    ctx.save(); for (let x = h.x0 + 230, i = 0; x < h.x1 - 80; x += 300, i++) { const ly = GY - 250 + Math.sin(G.t * 1.3 + i) * 3; ctx.strokeStyle = c.rope; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, ly - 16); ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(softSprite(warm), x - 150, ly - 150, 300, 300); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(${warm},1)`; ctx.beginPath(); ctx.moveTo(x - 10, ly - 14); ctx.lineTo(x + 10, ly - 14); ctx.lineTo(x + 13, ly + 12); ctx.lineTo(x - 13, ly + 12); ctx.fill(); ctx.strokeStyle = c.rope; ctx.lineWidth = 2.5; ctx.stroke(); } ctx.restore();
+  } else {
+    // techo y cabios por delante, y los marcos de las dos puertas
+    ctx.fillStyle = c.wood[2]; ctx.fillRect(h.x0 - 30, top - 400, L + 60, 420); ctx.fillStyle = c.wood[0]; for (let x = h.x0; x < h.x1; x += 150) { ctx.beginPath(); ctx.moveTo(x, top + 20); ctx.lineTo(x + 75, top + 62); ctx.lineTo(x + 150, top + 20); ctx.lineTo(x + 150, top + 6); ctx.lineTo(x + 75, top + 46); ctx.lineTo(x, top + 6); ctx.fill(); }
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(h.x0 - 30, top + 20, L + 60, 6);
+    for (const x of [h.x0, h.x1]) { const pg = ctx.createLinearGradient(x - 26, 0, x + 26, 0); pg.addColorStop(0, c.wood[2]); pg.addColorStop(.5, c.wood[1]); pg.addColorStop(1, c.wood[2]); ctx.fillStyle = pg; ctx.fillRect(x - 24, top, 48, GY - top - 190); ctx.fillStyle = c.wood[2]; ctx.fillRect(x - 34, GY - 204, 68, 16); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 8, top + 30); ctx.lineTo(x - 8, GY - 206); ctx.stroke(); }
   }
 }
 // lienzos a contraluz: tapan a los personajes y solo se ve su sombra proyectada en la tela
@@ -1040,7 +1079,7 @@ function renderWorld(showActors) {
   const sx = (Math.random() - .5) * G.shake * 2, sy = (Math.random() - .5) * G.shake * 2, cam = G.cam;
   // cuesta arriba: el mundo se dibuja inclinado (el suelo sube hacia la derecha) y el fondo lejano se hunde al ganar altura; la lógica sigue siendo plana
   const sk = slopeK(cam), shear = () => { ctx.translate(0, sk * W * .45); ctx.transform(1, -sk, 0, 1, 0, 0); };
-  ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
+  ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); G._m0 = ctx.getTransform();
   if (sk) { drawSky(ctx, TH, cam, cam * .02); ctx.save(); shear(); for (const L of TH.back) { if (L === TH.back[0] && bgOn(TH)) continue; drawTile(ctx, L, cam, Math.min(170, cam * sk * (1 - L[1]) * .3)); } ctx.fillStyle = TH.fg; ctx.fillRect(-20, H - 4, W + 40, 400); drawTile(ctx, TH.groundL, cam); ctx.restore(); } else drawBack(ctx, TH, cam);
   drawMist(0); drawAmb(0);
   ctx.save(); if (sk) shear(); ctx.translate(-cam, 0);
@@ -1053,16 +1092,17 @@ function renderWorld(showActors) {
       shadow(boss.x - boss.face * 14 * S, GY, 190 * S * (.6 + .4 * k), (.2 + .16 * k) * fa); if (k > .05) { shadow(boss.x - boss.face * 128 * S, GY, 62 * S, .42 * k * fa); shadow(boss.x + boss.face * 100 * S, GY, 62 * S, .42 * k * fa); } }
     if (P.po) sl.push({ fn: x => drawHero(x, P, P.po), alt: GY - P.y, x: P.x, r: 250, h: 210, key: P, every: 3, ph: 1 });
     castShadows(sl, cam, cam); shadow(P.x, P.y, 26 * clamp(1 - (GY - P.y) / 400, .4, 1), .55 * clamp(1 - (GY - P.y) / 500, .3, 1));
-    drawDecals(); drawHaz(); drawBridge(1);
+    drawDecals(); drawHaz(); drawBridge(1); drawHall(1);
     if (boss) { const dd = boss.st === 'dead'; if (dd) ctx.globalAlpha = clamp(1 - (boss.t - 1.6) / 1.8, 0, 1); drawWolf(ctx, boss, G.t); if (boss.flash > 0) hitFlash(() => drawWolf(ctx, boss, G.t), .42); ctx.globalAlpha = 1;
       if (boss.bind > 0) { ctx.strokeStyle = '#46ecd6'; ctx.shadowColor = '#46ecd6'; ctx.shadowBlur = 16; ctx.lineWidth = 5; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(boss.x + (i - 1.5) * 80 * boss.S, boss.y - 130 * boss.S, 40, 120 * boss.S, Math.sin(G.t * 6 + i) * .2, 0, TAU); ctx.stroke(); } ctx.shadowBlur = 0; }
       if (boss.st === 'down') for (let i = 0; i < 3; i++) { const a = G.t * 4 + i * 2.1, h = headPos(boss); txt('✦', h[0] - boss.face * 60 + Math.cos(a) * 46, h[1] + 40 + Math.sin(a) * 14, 26, '#ffe070', 'center'); } }
     for (const e of enemies) { drawSmall(ctx, e); if (e.flash > 0) hitFlash(() => drawSmall(ctx, e), .6); }
     if (P.po) { drawGhosts(); drawHero(ctx, P, P.po); drawBladeGlow(); drawPause(); }
-    drawBridge(0); drawVeils();
+    drawBridge(0); drawVeils(); drawHall(0);
     drawFx(); drawTexts();
   }
-  ctx.restore(); drawMist(1); drawAmb(1); if (sk) { ctx.save(); shear(); drawTile(ctx, TH.fgL, cam); ctx.fillStyle = TH.fg; ctx.fillRect(-20, H - 2, W + 40, 400); ctx.restore(); } drawFront(ctx, TH, cam, G.rt, !!sk); ctx.restore();
+  ctx.restore(); drawMist(1); drawAmb(1); const bz = G.bridge && G.bridge.x1 > cam && G.bridge.x0 < cam + W ? G.bridge : null, fgClip = () => { if (bz) { ctx.beginPath(); ctx.rect(-60, -400, bz.x0 - cam + 30, H + 900); ctx.rect(bz.x1 - cam + 30, -400, W + 400, H + 900); ctx.clip(); } };
+  if (sk) { ctx.save(); shear(); fgClip(); drawTile(ctx, TH.fgL, cam); ctx.fillStyle = TH.fg; ctx.fillRect(-20, H - 2, W + 40, 400); ctx.restore(); } else if (bz) { ctx.save(); fgClip(); drawTile(ctx, TH.fgL, cam); ctx.restore(); } drawFront(ctx, TH, cam, G.rt, !!sk || !!bz); ctx.restore();
 }
 function bar(x, y, w, h, v, dv, c0, c1) {
   ctx.fillStyle = 'rgba(10,6,14,.72)'; ctx.beginPath(); ctx.moveTo(x - 8, y + h / 2); ctx.lineTo(x, y - 3); ctx.lineTo(x + w, y - 3); ctx.lineTo(x + w + 8, y + h / 2); ctx.lineTo(x + w, y + h + 3); ctx.lineTo(x, y + h + 3); ctx.fill(); ctx.strokeStyle = 'rgba(232,184,74,.75)'; ctx.lineWidth = 1.4; ctx.stroke();

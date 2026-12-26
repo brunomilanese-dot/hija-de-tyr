@@ -131,6 +131,8 @@ const sfx = {
   shard() { if (!this.ok()) return; const t = AU.ctx.currentTime; tone('sine', 2300, t, .3, .14, { glide: 900, dest: AU.sfx, send: 1 }); noise(t, .12, .28, { f: 5000, q: 1 }); },
   // pasar de diálogo: roce suave de pergamino + dos notas graves de arpa, muy bajito
   page() { if (!this.ok()) return; const t = AU.ctx.currentTime; noise(t, .16, .07, { f: 900, f2: 2600, q: .6, type: 'bandpass' }); tone('sine', 294, t + .02, .55, .07, { dest: AU.sfx, send: 1, att: .02 }); tone('sine', 440, t + .09, .6, .05, { dest: AU.sfx, send: 1, att: .02 }); },
+  // pisada: golpe sordo muy bajo + roce de hojas (o crujido de nieve en la montaña)
+  step(th) { if (!this.ok()) return; const t = AU.ctx.currentTime, v = .05 + Math.random() * .03; tone('sine', 92 + Math.random() * 16, t, .09, v * 1.6, { glide: 55, dest: AU.sfx }); noise(t, th === 2 ? .11 : .07, v * (th === 2 ? 1.5 : 1), { f: th === 2 ? 2600 : 1500, f2: th === 2 ? 900 : 700, q: .7, type: 'bandpass' }); },
   ui() { if (!this.ok()) return; tone('triangle', 880, AU.ctx.currentTime, .12, .12, { dest: AU.sfx, send: 1 }); },
   win() { if (!this.ok()) return; const t = AU.ctx.currentTime; [0, 2, 4, 7, 9].forEach((d, i) => tone('triangle', deg(d, 1), t + i * .13, 1.2, .16, { dest: AU.sfx, send: 1 })); }
 };

@@ -333,7 +333,7 @@ function updatePlayer(dt) {
       if (took('P')) { if (P.pot > 0 && P.hp < P.max) { P.pot--; P.hp = Math.min(P.max, P.hp + 90); sfx.heal(); glows(P.x, P.y - 60, 26, '140,255,190', 160, 1.1); pop(P.x, P.y - 150, '+90', '#9fffc0', 22); } }
     }
     if (P.state === s) { const ns = P.onG ? (Math.abs(P.vx) > 40 ? 'run' : 'idle') : (P.vy < 0 ? 'jump' : 'fall'); if (ns !== s) { if (ns === 'run' && s === 'idle' && P.st_t > .25) P.runT = .035; const brk = ns === 'idle' && s === 'run' && P.st_t > .18; pset(ns); P.stopV = brk ? 1 : 0; } }
-    if (P.state === 'run') { P.runT += dt * clamp(Math.abs(P.vx) / 390, .45, 1.1); if (Math.random() < dt * 9) leaves(P.x - P.face * 10, P.y, 1, 150, 1); if (Math.random() < dt * 8) dust(P.x - P.face * 14, GY, 1, 70, -P.face, .6); }
+    if (P.state === 'run') { P.runT += dt * clamp(Math.abs(P.vx) / 390, .45, 1.1); { const sn = Math.floor(P.runT * 13 / Math.PI + .5); if (sn !== P.stepN) { P.stepN = sn; sfx.step(TH.id); } } if (Math.random() < dt * 9) leaves(P.x - P.face * 10, P.y, 1, 150, 1); if (Math.random() < dt * 8) dust(P.x - P.face * 14, GY, 1, 70, -P.face, .6); }
   }
   else if (s === 'guard') { if (P.onG) P.vx = appr(P.vx, 0, dt * 3000); if (tryDash()) { } else if (tryAtk()) { } else if (!K.G && P.st_t > .18) pset('idle'); }
   else if (s === 'charge') {
@@ -665,7 +665,7 @@ function startAct(i, atBoss) {
   G.cam = clamp(P.x - 500, 0, G.L - W); initAmb(); initChains(); G.mode = 'play'; setMusic('explore', i); G.banner = { t: 0, title: TH.title, sub: TH.sub }; G.hintT = i === 0 && !atBoss ? 20 : 0; if (P.wlNew) { P.wlNew = false; G.learn = { t: 0, w: P.wl }; } snap();
 }
 // ilustraciones de la historia (pintadas por Gemini), una por pantalla de acto
-const STIMG = {}; for (const [k, f] of [['ACTO I', 'story1.jpg'], ['ACTO II', 'story2.jpg'], ['ACTO III', 'story3.jpg'], ['FIN', 'story4.jpg'], ['PORTADA', 'cover.jpg']]) { const im = new Image(); im.src = f; STIMG[k] = im; }
+const STIMG = {}; for (const [k, f] of [['ACTO I', 'story1.jpg'], ['ACTO II', 'story2.jpg'], ['ACTO III', 'story3.jpg'], ['FIN', 'story4.jpg'], ['PORTADA', 'cover.jpg'], ['HATI HA CAÍDO', 'win1.jpg'], ['SKÖLL HA CAÍDO', 'win2.jpg'], ['FENRIR HA CAÍDO', 'win3.jpg']]) { const im = new Image(); im.src = f; STIMG[k] = im; }
 function showStory(lines, next, theme, head) { if (theme !== undefined) { TH = buildTheme(theme); initAmb(); } G.story = { lines, i: 0, ch: 0, next, head }; G.mode = 'story'; setMusic('story', theme); KP.ANY = undefined; }
 function bossDefeated(k) {
   if (k === 0) P.skills[1] = true; if (k === 1) P.skills[2] = true; if (k < 2 && P.wl < k + 2) { P.wl = k + 2; P.wlNew = true; } setMusic('explore', k);

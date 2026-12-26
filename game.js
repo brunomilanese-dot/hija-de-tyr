@@ -442,8 +442,9 @@ function updatePlayer(dt) {
   if (P.y >= GY) { if (!P.onG && P.vy > 300 && P.state !== 'dead') { leaves(P.x, GY, 8, 220, 1); dust(P.x, GY, 7, 210, 0, 1); } if (!P.onG && P.vy > 300) P.landT = .14; P.y = GY; P.vy = 0; P.onG = true; P.jumps = 0; P.airDash = false; P.airN = 0; P.rsUsed = P.afUsed = P.rising = false; P.glide = 0; if (P.state === 'fall' || P.state === 'jump' || (P.state === 'atk' && MOVES[P.atkN].air && P.atkN !== 12)) pset('idle'); } else P.onG = false;
   const a = G.lock ? G.lock[0] : 0, b = G.lock ? G.lock[1] : G.L; P.x = clamp(P.x, a + 34, b - 34);
   P.landT -= dt; const po = P.poS = blendPose(P.poS, heroPose(P), 1 - Math.exp(-dt * (P.state === 'atk' ? 46 : 26))), wd = heroWorld(P, po); P.po = po;
-  const wind = -P.vx * .9 - 28 + Math.sin(G.t * 3) * 30;
-  chainStep(P.cape, wd.cape[0], wd.cape[1], dt, wind * .75 - P.face * 22, 9.5); chainStep(P.scarf, wd.neck[0], wd.neck[1], dt, wind, 7.5); chainStep(P.hair, wd.hair[0], wd.hair[1], dt, wind * .8, 6.5);
+  // pelo y capa: caen por su peso y solo se echan un poco atrás al correr; vuelan de verdad únicamente con ventisca (subida del acto III)
+  const storm = TH && TH.id === 2 ? 70 + 45 * Math.sin(G.t * .9) + 25 * Math.sin(G.t * 4.1) : 0, wind = -P.vx * .03 - 5 + Math.sin(G.t * 3) * 7 - storm;
+  chainStep(P.cape, wd.cape[0], wd.cape[1], dt, wind * .75 - P.face * 8, 9.5); chainStep(P.scarf, wd.neck[0], wd.neck[1], dt, wind, 7.5); chainStep(P.hair, wd.hair[0], wd.hair[1], dt, wind * .8, 6.5);
   // estela: muestrea la hoja activa (y la de la otra mano si el rig la da) varias veces por cuadro alrededor de la ventana de golpe
   if (P.state === 'atk' && P.atkN !== 12) {
     const m = MOVES[P.atkN], u = P.st_t / P.atkDur;

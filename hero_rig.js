@@ -626,7 +626,7 @@ function drawBraid(ctx, ch, n) {
   /* mechón final */
   drawTail(ctx, [P[m - 1], pts[n - 2], pts[n - 1]], 6, 2, ['#8f8d98', '#f1efec'], .6, 0);
   const st = 4.3, cnt = Math.max(2, Math.floor(len / st)), lobe = (q, j, k) => {
-    const sd = j % 2 ? 1 : -1, w = lerp(4.3, 3, k), L = st * 1.25, cx = q[0] - q[3] * sd * w * .42, cy = q[1] + q[2] * sd * w * .42, a = Math.atan2(q[3], q[2]) + sd * .7;
+    const sd = j % 2 ? 1 : -1, w = lerp(4.6, 3.2, k), L = st * .98, cx = q[0] - q[3] * sd * w * .34, cy = q[1] + q[2] * sd * w * .34, a = Math.atan2(q[3], q[2]) + sd * .5;
     const leaf = (l, h) => { ctx.beginPath(); ctx.moveTo(-l, 0); ctx.bezierCurveTo(-l * .4, -h, l * .5, -h, l, 0); ctx.bezierCurveTo(l * .5, h * .8, -l * .4, h * .8, -l, 0); ctx.closePath(); };
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
     leaf(L + .7, w + .7); ctx.fillStyle = '#4a4854'; ctx.fill();

@@ -448,7 +448,7 @@ function updatePlayer(dt) {
   // estela: muestrea la hoja activa (y la de la otra mano si el rig la da) varias veces por cuadro alrededor de la ventana de golpe
   if (P.state === 'atk' && P.atkN !== 12) {
     const m = MOVES[P.atkN], u = P.st_t / P.atkDur;
-    if (u > m.hit[0] - .16 && u < m.hit[1] + .14) { const st = P.st_t, kind = P.atkN === 13 || (P.atkN === 8 && P.atkK >= 1) ? 2 : m.w === 'heavy' ? 1 : 0, life = kind ? .24 : .16, sg = P.trailSeg;
+    if (u > m.hit[0] - .16 && u < m.hit[1] + .14) { const st = P.st_t, kind = P.atkN === 13 || (P.atkN === 8 && P.atkK >= 1) ? 2 : m.w === 'heavy' ? 1 : 0, life = kind ? .15 : .12, sg = P.trailSeg;
       const tp = (h, t, w) => ({ b: [lerp(h[0], t[0], .28), lerp(h[1], t[1], .28)], t, h, a: Math.atan2(t[1] - h[1], (t[0] - h[0]) * P.face), f: P.face, life, l0: life, kind, sg, sc: w.scale || 1, lt: w.light === undefined ? !kind : w.light });
       for (let q = 1; q <= 4; q++) { P.st_t = st - dt * (1 - q / 4); const w = heroWorld(P, heroPose(P)); if (w.base && w.tip) P.trail.push(tp(w.base, w.tip, w)); if (w.base2 && w.tip2) P.trail2.push(tp(w.base2, w.tip2, w)); } P.st_t = st; }
   }
@@ -891,9 +891,9 @@ function drawTrail(T, off) {
   let i0 = 0; while (i0 < T.length) { let i1 = i0; while (i1 < T.length && T[i1].sg === T[i0].sg) i1++; if (i1 - i0 > 2) trailSeg(T, i0, i1, off); i0 = i1; }
 }
 function trailSeg(A, i0, i1, off) {
-  const T = A.slice(i0, i1), L = T[T.length - 1], kind = L.kind, c = kind === 2 ? '255,206,96' : kind === 1 ? '255,224,170' : '120,236,226', fade = clamp(L.life / L.l0, 0, 1), ext = kind ? 1.34 : 1.14, B = chaikin(T.map(s => s.b), 2), E = chaikin(T.map(s => [s.b[0] + (s.t[0] - s.b[0]) * ext, s.b[1] + (s.t[1] - s.b[1]) * ext]), 2), m = E.length;
+  const T = A.slice(i0, i1), L = T[T.length - 1], kind = L.kind, c = kind === 2 ? '255,206,96' : kind === 1 ? '255,224,170' : '120,236,226', fade = clamp(L.life / L.l0, 0, 1), ext = .97, B = chaikin(T.map(s => s.b), 2), E = chaikin(T.map(s => [s.b[0] + (s.t[0] - s.b[0]) * ext, s.b[1] + (s.t[1] - s.b[1]) * ext]), 2), m = E.length;
   const HS = heroSprites(), sp = L.lt ? (off && HS.seaxD) || HS.seax : kind === 2 ? (HS.swordG || HS.sword) : HS.sword;
-  if (sp && sp.c) for (const gi of [T.length - 5, T.length - 10]) { const s = T[gi]; if (s && s.h) { ctx.save(); ctx.translate(s.h[0], s.h[1]); ctx.scale(s.f * HSC * s.sc, HSC * s.sc); ctx.rotate(s.a); ctx.globalAlpha = (gi === T.length - 5 ? .32 : .16) * fade; blit(ctx, sp); ctx.restore(); } } ctx.globalAlpha = 1;
+  if (sp && sp.c) for (const [gi, ga] of [[T.length - 3, .42], [T.length - 6, .34], [T.length - 9, .26], [T.length - 12, .19], [T.length - 15, .13], [T.length - 18, .08]]) { const s = T[gi]; if (s && s.h) { ctx.save(); ctx.translate(s.h[0], s.h[1]); ctx.scale(s.f * HSC * s.sc, HSC * s.sc); ctx.rotate(s.a); ctx.globalAlpha = ga * fade; blit(ctx, sp); ctx.restore(); } } ctx.globalAlpha = 1;
   const ka = kind ? .72 : .58;
   for (let i = 1; i < m; i++) { const k = i / (m - 1), al = Math.pow(k, 1.7) * fade, b0 = B[i - 1], b1 = B[i], e0 = E[i - 1], e1 = E[i], w = .16 + .42 * k;
     const q0 = [lerp(e0[0], b0[0], w), lerp(e0[1], b0[1], w)], q1 = [lerp(e1[0], b1[0], w), lerp(e1[1], b1[1], w)];

@@ -444,7 +444,7 @@ function updatePlayer(dt) {
   P.landT -= dt; const po = P.poS = blendPose(P.poS, heroPose(P), 1 - Math.exp(-dt * (P.state === 'atk' ? 46 : 26))), wd = heroWorld(P, po); P.po = po;
   // pelo y capa: caen por su peso y solo se echan un poco atrás al correr; vuelan de verdad únicamente con ventisca (subida del acto III)
   const storm = TH && TH.id === 2 ? 70 + 45 * Math.sin(G.t * .9) + 25 * Math.sin(G.t * 4.1) : 0, wind = -P.vx * .03 - 5 + Math.sin(G.t * 3) * 7 - storm;
-  chainStep(P.cape, wd.cape[0], wd.cape[1], dt, wind * .75 - P.face * 8, 9.5); chainStep(P.scarf, wd.neck[0], wd.neck[1], dt, wind, 7.5); chainStep(P.hair, wd.hair[0], wd.hair[1], dt, wind * .8, 6.5);
+  chainStep(P.cape, wd.cape[0], wd.cape[1], dt, wind * .75 - P.face * 8, 9.5, .86, .3); chainStep(P.scarf, wd.neck[0], wd.neck[1], dt, wind, 7.5); chainStep(P.hair, wd.hair[0], wd.hair[1], dt, wind * .8 + Math.sin(G.t * 2.1) * 4, 6.5, .955, .55);
   // estela: muestrea la hoja activa (y la de la otra mano si el rig la da) varias veces por cuadro alrededor de la ventana de golpe
   if (P.state === 'atk' && P.atkN !== 12) {
     const m = MOVES[P.atkN], u = P.st_t / P.atkDur;

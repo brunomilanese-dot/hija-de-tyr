@@ -592,12 +592,15 @@ function heroWorld(p, po) {
   else { const L = SW_LEN * (po.slF === undefined ? 1 : po.slF); o.light = false; o.ang = po.gA; o.scale = SS; o.base = W(hd[0], hd[1]); o.tip = W(hd[0] + Math.cos(po.gA) * L, hd[1] + Math.sin(po.gA) * L); }
   return o;
 }
-function chainStep(ch, ax, ay, dt, wind, len) {
-  ch[0].x = ax; ch[0].y = ay;
-  for (let i = 1; i < ch.length; i++) { const p = ch[i], vx = (p.x - p.px) * .9, vy = (p.y - p.py) * .9; p.px = p.x; p.py = p.y; p.x += vx + wind * dt + Math.sin(i * .9 + ay * .02 + ax * .01) * .15; p.y += vy + 520 * dt * dt + 1; }
+function chainStep(ch, ax, ay, dt, wind, len, damp, bend) {
+  ch[0].x = ax; ch[0].y = ay; const dm = damp || .9;
+  for (let i = 1; i < ch.length; i++) { const p = ch[i], vx = (p.x - p.px) * dm, vy = (p.y - p.py) * dm; p.px = p.x; p.py = p.y; p.x += vx + wind * dt + Math.sin(i * .9 + ay * .02 + ax * .01) * .15; p.y += vy + 520 * dt * dt + 1; }
   /* la trenza y la bufanda chocan con la nuca y la espalda (plano inclinado): nunca cruzan por delante de la cara */
   const f = typeof P !== 'undefined' && P && (ch === P.hair || ch === P.scarf) ? P.face * (P.po && P.po.yb < 0 ? -1 : 1) : 0;
-  for (let k = 0; k < 2; k++) for (let i = 1; i < ch.length; i++) { const a = ch[i - 1], b = ch[i]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; b.x = a.x + dx / d * len; b.y = a.y + dy / d * len; if (f) { const e = (b.x - ax) * f - 1.5 + i * 1.6; if (e > 0) b.x -= e * f; } }
+  for (let k = 0; k < 2; k++) for (let i = 1; i < ch.length; i++) { const a = ch[i - 1], b = ch[i]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; b.x = a.x + dx / d * len; b.y = a.y + dy / d * len;
+    /* la tela y la trenza no se enrollan: cada tramo solo puede doblarse un poco respecto del anterior */
+    if (bend && i > 1) { const z = ch[i - 2], a0 = Math.atan2(a.y - z.y, a.x - z.x); let df = Math.atan2(b.y - a.y, b.x - a.x) - a0; while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU; if (Math.abs(df) > bend) { const an = a0 + Math.sign(df) * bend; b.x = a.x + Math.cos(an) * len; b.y = a.y + Math.sin(an) * len; } }
+    if (f) { const e = (b.x - ax) * f - 3.5 + i * .9; if (e > 0) b.x -= e * f * .6; } }
 }
 /* cinta sobre una cadena (bufanda, punta de la trenza): contorno uniforme y tonos de borde duro (sombra abajo-izquierda, brillo arriba-derecha); sin desenfoque.
    fork = 1 termina en cola de golondrina; 0 termina en punta */

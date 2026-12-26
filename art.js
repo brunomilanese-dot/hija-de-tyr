@@ -24,7 +24,7 @@ const THEMES = [
     leaf: ['#3a0d14', '#6e1418', '#a51f18', '#d9401b', '#f2781e', '#ffb640'],
     lit: ['#3a1216', '#6e1c18', '#a8321a', '#d9541c', '#f58a26', '#ffc457'],
     grass: ['#7a2418', '#d9541c', '#ffab40'], fg: '#12060a', ray: [255, 150, 90], mote: [255, 170, 90], canopy: .3, trees: .7, sun: 1, stones: 1 },
-  { id: 2, title: 'LYNGVI', sub: 'La Isla del Lobo Atado',
+  { id: 2, title: 'LYNGVI', sub: 'El Risco del Lobo Atado',
     sky: ['#1a1448', '#5a2a9a', '#c05ac8', '#ffc7a0'], haze: '#d9a0f0', far: ['#4a2f8a', '#6a3fa8'],
     bark: ['#1a1830', '#3a3760', '#c9b8ff'],
     leaf: ['#221a4a', '#3a2a7a', '#5a3fa8', '#8a5fd0', '#b88af0', '#e0c0ff'],
@@ -247,8 +247,8 @@ function buildTheme(i) {
 // las capas se colocan sobre la rejilla de píxeles reales (no lógicos) para que el desplazamiento sea suave y sin costuras entre baldosas
 function drawTile(ctx, L, cam, dy) { const c = L[0], tw = L[2], y = (L[3] || 0) + (dy || 0), hh = L[4] || H; let o = -((cam * L[1]) % tw); if (o > 0) o -= tw; for (let x = o; x < W; x += tw) { const a = Math.round(x * RS) / RS, b = Math.round((x + tw) * RS) / RS; ctx.drawImage(c, a, y, b - a, hh); } }
 function drawBack(ctx, th, cam) { ctx.drawImage(th.skyC, 0, 0, W, H); for (const L of th.back) drawTile(ctx, L, cam); drawTile(ctx, th.groundL, cam); }
-function drawFront(ctx, th, cam, t) {
-  drawTile(ctx, th.fgL, cam);
+function drawFront(ctx, th, cam, t, noFg) {
+  if (!noFg) drawTile(ctx, th.fgL, cam);
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .75 + Math.sin(t * .7) * .25; ctx.drawImage(th.rays, Math.sin(t * .23) * 30 - 20, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(th.vig, 0, 0, W, H);
 }

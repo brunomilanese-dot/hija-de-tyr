@@ -14,15 +14,18 @@ const STORY = {
     ['Cuentan las sagas que al este de Midgard crece Járnviðr, el Bosque de Hierro. Allí una giganta cría a los hijos del lobo.',
       'Sköll persigue al sol. Hati persigue a la luna. Y su padre, Fenrir, tira cada noche de la cinta que lo ata.',
       'Esa cinta se llama Gleipnir. A Týr, mi padre, le costó la mano derecha: la dejó en la boca del lobo como prenda de una promesa que los dioses no pensaban cumplir.',
-      'Anoche la luna se quedó quieta en el cielo. Hati está a un salto de alcanzarla.',
-      'Me llamo Eyra. Heredé de mi padre la espada, un trozo de la cinta… y la deuda.'],
+      'Hace tres noches los lobos bajaron a mi aldea. Se llevaron a Sigurd, el herrero que forjó esta espada y que iba a casarse conmigo con la luna nueva.',
+      'Mi madre, Gróa, me cantó desde su túmulo los conjuros que guardan a quien busca lo que ama. Los llevo grabados en runas.',
+      'Me llamo Eyra. Voy por él. Y por la mano de mi padre.'],
     ['Hati no murió. Lo até con la cinta, y la cinta le recordó que antes de ser cazador fue cachorro. Ahora su colmillo corre conmigo.',
+      'En su collar colgaba el anillo de Sigurd. Sigue vivo: la giganta del bosque quiere herreros para forjar una cadena que no necesite a los dioses.',
       'Al oeste arde Eldhaugr, la Colina de las Brasas. Allí el día no termina de morir, porque Sköll ya lo tiene entre los dientes.',
       'Si el sol cae, nada de lo que salvé esta noche tendrá un mañana.'],
     ['Dos lobos caminan a mi lado. No me obedecen: me acompañan. Es distinto, y es mejor.',
       'Queda Lyngvi, la isla del lago Ámsvartnir. Allí los dioses ataron a Fenrir con seis cosas que no existen: el ruido de los pasos de un gato, la barba de una mujer, las raíces de una montaña, los tendones de un oso, el aliento de un pez y la saliva de un pájaro.',
       'La cinta está rota. Para atarla de nuevo hace falta una séptima cosa imposible.',
-      'Creo que sé cuál es. Ojalá me equivoque.']
+      'Arriba, en lo más alto del risco, la giganta tiene a Sigurd encadenado junto al lobo. Sabe que voy a subir. Cuenta con eso.',
+      'Creo que sé cuál es la séptima cosa. Ojalá me equivoque.']
   ],
   win: [
     ['El gran lobo gris cayó de costado sobre las hojas. La luna volvió a moverse.', 'RUNA NUEVA — COLMILLO LUNAR [ I ]: una media luna que atraviesa a todos los enemigos.'],
@@ -31,10 +34,13 @@ const STORY = {
       '«Tu padre me dio su mano y los dioses me mintieron», dijo el lobo. «¿Qué me das tú?»',
       'Le tendí la mía, abierta, sin espada. «Mi palabra. Y yo sí la cumplo.»',
       'Esa era la séptima cosa imposible: la palabra cumplida de alguien que no le debe nada a los dioses. Fenrir cerró la boca… sin morder.',
+      'La cadena de Sigurd se abrió sola: la había forjado él, y solo esperaba una palabra así para soltarse.',
+      'Subí al risco buscando venganza por la mano de mi padre. Bajé de la mano de Sigurd.',
       'El sol y la luna volvieron a correr, y los lobos detrás, como siempre. Pero ahora corren por gusto.']
   ]
 };
-const WAVES = [[['d'], ['d', 'd'], ['d', 'w', 'd']], [['d', 'w', 'd'], ['d', 'd', 'w', 'w'], ['d', 'd', 'd', 'w', 'w']], [['d', 'd', 'w', 'w'], ['d', 'd', 'd', 'w', 'w', 'w']]];
+// d = draugr · w = fuego fatuo (dispara) · s = escudero (bloquea de frente) · b = brasa (corre y estalla)
+const WAVES = [[['d'], ['d', 'd'], ['d', 'w', 'd']], [['d', 's'], ['d', 'b', 'w'], ['s', 'b', 'd', 'w']], [['s', 'b', 'd', 'w', 'w'], ['s', 's', 'b', 'b', 'd', 'w']]];
 /* ---------- senda de Týr: técnicas que se aprenden avanzando ----------
    Seis técnicas, una por cada una de las seis cosas imposibles con que los enanos trenzaron la cinta Gleipnir (Edda prosaica).
    P.lv = técnicas aprendidas (0-6); P.wl = nivel del espadón (1-3). Una partida nueva empieza en 0 y 1. */
@@ -187,21 +193,21 @@ function moveHit(e, n) {
   else if (m.launch) o.launch = m.launch;
   // en pleno combo ascendente los cortes ligeros no rematan al enemigo que va por el aire: lo deja vivo para estrellarlo
   if (P.rising && (n === 9 || n === 10 || n === 11) && !e.isBoss && (isAirb(e) || e.carry > 0)) o.hold = 1;
-  if (n === 7 && !e.isBoss && (G.riseN | 0) < 3 && !P.hitAny) { pop(P.x - P.face * 30, P.y - 226, TOUCH ? '¡SIGUE PULSANDO!' : '¡SIGUE PULSANDO  J / K!', '#fff2b8', 15, 1); texts[texts.length - 1].tut = 1; }
-  if (n === 14 && !P.lbl) { P.lbl = true; pop(P.x - P.face * 150, P.y - 60, 'COMBO ASCENDENTE', '#9ff4ff', 18, 1); }
+  if (n === 7 && !e.isBoss && (G.riseN | 0) < 3 && !P.hitAny) { pop(P.x - P.face * 30, P.y - 226, TOUCH ? '¡SIGUE PULSANDO!' : '¡SIGUE PULSANDO  J / K!', '#fff2b8', 13, 1); texts[texts.length - 1].tut = 1; }
+  if (n === 14 && !P.lbl) { P.lbl = true; pop(P.x - P.face * 150, P.y - 60, 'COMBO ASCENDENTE', '#9ff4ff', 13, 1); }
   const first = !P.hitAny; P.hitAny = true; strike(e, m.dmg * k * (n === 12 ? .5 : 1), o);
   if (n === 15) {
     const r = erect(e), bx = clamp(P.x + P.face * 80, r.x0 + 20, r.x1 - 20), by = clamp(P.y - 40, r.y0 + 10, r.y1 - 10);
     if (first) addFx({ type: 'beam', x: bx, y: by - 120, y1: GY, w: e.isBoss ? 30 : 20, dur: .2 });
-    if (e.isBoss) { if (first) pop(bx, r.y0 - 30, 'REMATE AÉREO', '#ffd070', 20, 1); G.shake = Math.max(G.shake, 18); sfx.crater(); dust(bx - 30, GY, 8, 460, -1, 1.6); dust(bx + 30, GY, 8, 460, 1, 1.6); leaves(bx, GY, 18, 520); addFx({ type: 'ring', x: bx, y: GY - 4, r0: 20, r1: 230, col: '255,226,160', dur: .32, lw: 8, flat: .26 }); }
+    if (e.isBoss) { if (first) pop(bx, r.y0 - 30, 'REMATE AÉREO', '#ffd070', 13, 1); G.shake = Math.max(G.shake, 18); sfx.crater(); dust(bx - 30, GY, 8, 460, -1, 1.6); dust(bx + 30, GY, 8, 460, 1, 1.6); leaves(bx, GY, 18, 520); addFx({ type: 'ring', x: bx, y: GY - 4, r0: 20, r1: 230, col: '255,226,160', dur: .32, lw: 8, flat: .26 }); }
   }
 }
 function skill(i) {
   const cost = [40, 30, 30][i]; if (!P.skills[i]) return; if (P.fury < cost) { pop(P.x, P.y - 150, 'Falta furia', '#ffd070', 16); return; }
   P.fury -= cost; sfx.skill();
-  if (i === 0) { pset('cast'); P.castDone = false; P.vx = 0; addFx({ type: 'ribbon', x: P.x, y: P.y - 78, face: P.face, dur: .55 }); pop(P.x, P.y - 160, 'GLEIPNIR', '#7ffff0', 20, 1); }
-  else if (i === 1) { pset('cast'); P.castDone = true; projs.push({ type: 'moon', x: P.x + P.face * 40, y: P.y - 76, vx: P.face * 980, vy: 0, life: .95, hit: new Set(), dmg: 46 }); pop(P.x, P.y - 160, 'COLMILLO LUNAR', '#cfe6ff', 20, 1); }
-  else { pset('dash'); P.chargeT = 0; P.solar = .4; P.inv = .55; P.vx = P.face * 1350; P.vy = 0; P.atkHit = new Set(); pop(P.x, P.y - 160, 'CARGA SOLAR', '#ffc060', 20, 1); G.shake = 6; if (P.onG) dust(P.x, GY, 9, 300, -P.face, 1.3); }
+  if (i === 0) { pset('cast'); P.castDone = false; P.vx = 0; addFx({ type: 'ribbon', x: P.x, y: P.y - 78, face: P.face, dur: .55 }); pop(P.x, P.y - 160, 'GLEIPNIR', '#7ffff0', 13, 1); }
+  else if (i === 1) { pset('cast'); P.castDone = true; projs.push({ type: 'moon', x: P.x + P.face * 40, y: P.y - 76, vx: P.face * 980, vy: 0, life: .95, hit: new Set(), dmg: 46 }); pop(P.x, P.y - 160, 'COLMILLO LUNAR', '#cfe6ff', 13, 1); }
+  else { pset('dash'); P.chargeT = 0; P.solar = .4; P.inv = .55; P.vx = P.face * 1350; P.vy = 0; P.atkHit = new Set(); pop(P.x, P.y - 160, 'CARGA SOLAR', '#ffc060', 13, 1); G.shake = 6; if (P.onG) dust(P.x, GY, 9, 300, -P.face, 1.3); }
 }
 const isAirb = e => !e.isBoss && (e.air || e.fall);
 function erect(e) {
@@ -232,7 +238,7 @@ function react(e, o) {
     return;
   }
   const airb = e.air; if (e.state !== 'walk') { e.state = 'walk'; e.t = 0; }
-  if (o.launch) { if (!airb && !P.lbl && o.m) { P.lbl = true; pop(e.x, e.y - 196, 'LANZADO', '#bfe8ff', 16, 1); sfx.launch(); } e.air = true; e.bnc = 0; e.apex = 1; e.hang = 0; e.slam = 0; e.down = 0; e.vy = -o.launch * (1 - Math.min(.3, e.jug * .05)); e.kb = f * 26; e.vr = f * 3; e.jug++; }
+  if (o.launch) { if (!airb && !P.lbl && o.m) { P.lbl = true; pop(e.x, e.y - 196, 'LANZADO', '#bfe8ff', 13, 1); sfx.launch(); } e.air = true; e.bnc = 0; e.apex = 1; e.hang = 0; e.slam = 0; e.down = 0; e.vy = -o.launch * (1 - Math.min(.3, e.jug * .05)); e.kb = f * 26; e.vr = f * 3; e.jug++; }
   else if (o.slam) { if (airb) { e.vy = 1350; e.kb = f * 50; e.slam = 1; e.bnc = 0; e.hang = 0; e.apex = 0; } else { e.air = true; e.bnc = 1; e.vy = -470; e.kb = f * 70; e.vr = f * 5; e.down = 0; e.jug++; } }
   else if (o.far) { e.air = true; e.bnc = 0; e.hang = 0; e.apex = 0; e.down = 0; e.vy = airb ? -260 : -380; e.kb = f * o.far; e.vr = f * 7; }
   else if (airb) { if (o.hold) { e.vy = -105; e.hang = .22; e.kb = f * 12; } else { e.vy = -Math.max(120, 290 - e.jug * 24); e.hang = .15; e.kb = f * 20; } e.apex = 0; e.vr = f * 2.4; e.jug++; }
@@ -244,13 +250,17 @@ function strike(e, base, o) {
   o = o || {}; if (e.dead || (e.isBoss && e.st === 'dead')) return;
   let d = base * P.dmgMul * (1 + .15 * (P.wl - 1)), back = false;
   if (e.isBoss && e.kind === 1 && e.st !== 'down') { if (G.t - (e.pressT || -9) > 2.2) e.pressN = 0; e.pressN = (e.pressN | 0) + 1; e.pressT = G.t; } const r = erect(e), side = Math.sign(P.x - e.x) || 1, big = !!o.big;
+  // escudero: de frente solo lo abre un golpe pesado; los ligeros rebotan (hay que rodearlo o romperle el escudo)
+  if (e.shield && !o.noBack && side === e.face && !isAirb(e) && !(e.down > 0) && !(e.stun > 0)) { const hx = e.x + e.face * 34, hy = e.y - 76;
+    if (!big) { sparks(hx, hy, 7, '#ffe9b0', 360); addFx({ type: 'ring', x: hx, y: hy, r0: 6, r1: 40, col: '255,240,210', dur: .16, lw: 4 }); sfx.parry(); e.flash = .05; e.kb = -e.face * 50; G.hitstop = Math.max(G.hitstop, .03); if (G.t - (e.blkT || -9) > 1.2) { e.blkT = G.t; pop(hx, hy - 40, 'BLOQUEA', '#e8dcc0', 13, 1); } return; }
+    e.shield = 0; e.stun = 1.2; sfx.slam(); sparks(hx, hy, 20, '#d8b070', 560); pop(hx, hy - 44, 'ESCUDO ROTO', '#ffe070', 13, 1); for (let i = 0; i < 6; i++) parts.push({ type: 'glow', x: hx, y: hy, vx: (Math.random() - .3) * e.face * -420, vy: -200 - Math.random() * 300, life: .6, max: .6, col: '150,104,58', g: 1400, s: 4 + Math.random() * 4 }); }
   if (!o.noBack && e.type !== 'wisp' && side === -e.face && !isAirb(e) && !(e.down > 0)) { back = true; d *= 1.5; }
   if (e.isBoss && e.st === 'down') d *= 1.5;
   d = Math.round(d * (.9 + Math.random() * .2)); e.hp -= d; e.flash = o.m === 14 ? .05 : .12; if (o.hold && !e.isBoss && e.hp < 1) e.hp = 1;
   P.combo++; P.comboT = 2.4; P.best = Math.max(P.best, P.combo); P.fury = Math.min(100, P.fury + (o.fury === undefined ? 4 : o.fury) * P.furyMul);
   const hx = clamp(o.hx === undefined ? P.x + P.face * 70 : o.hx, r.x0 + 20, r.x1 - 20), hy = clamp(o.hy === undefined ? P.y - 80 : o.hy, r.y0 + 20, r.y1 - 10);
   pop(hx + (Math.random() - .5) * 40, hy - 30, '' + d, big ? '#ffe070' : back ? '#ff8a6a' : '#ffffff', big ? 34 : back ? 26 : 21);
-  if (back && !o.quiet) pop(hx, hy - 64, 'POR LA ESPALDA', '#9fd8ff', 15, 1);
+  if (back && !o.quiet) pop(hx, hy - 64, 'POR LA ESPALDA', '#9fd8ff', 13, 1);
   const light = o.m && !big;
   sparks(hx, hy, big ? 18 : light ? 6 : 9, big ? '#ffe9a0' : light ? '#c8fff6' : '#ffffff', big ? 620 : 420); addFx({ type: 'ring', x: hx, y: hy, r0: 6, r1: big ? 120 : light ? 44 : 56, col: big ? '255,240,200' : '255,255,255', dur: .18, lw: big ? 8 : 4 });
   if (big && o.m) addFx({ type: 'flare', x: hx, y: hy, col: o.gold ? '255,214,120' : '255,244,214', dur: .2, s: o.gold ? 150 : 100 });
@@ -261,7 +271,7 @@ function strike(e, base, o) {
   if (e.hp <= 0) kill(e);
 }
 function kill(e) {
-  if (e.isBoss) { e.st = 'dead'; e.t = 0; G.slow = 1.6; G.shake = 22; G.white = .7; haz = []; projs = projs.filter(p => p.type === 'moon' || p.type === 'shock'); sfx.howl(true); sfx.win(); setMusic('off'); pop(e.x, e.y - 330 * e.S, 'VENCIDO', '#ffe9a0', 44, 1); P.anima += 300 + e.kind * 200; dust(e.x, GY, 22, 520, 0, 2); return; }
+  if (e.isBoss) { e.st = 'dead'; e.t = 0; G.slow = 1.6; G.shake = 22; G.white = .7; haz = []; projs = projs.filter(p => p.type === 'moon' || p.type === 'shock'); sfx.howl(true); sfx.win(); setMusic('off'); pop(e.x, e.y - 330 * e.S, 'VENCIDO', '#ffe9a0', 27, 1); P.anima += 300 + e.kind * 200; dust(e.x, GY, 22, 520, 0, 2); return; }
   e.dead = true; e.t = 0; P.anima += e.type === 'wisp' ? 12 : 18; glows(e.x, e.y - (e.type === 'wisp' ? 0 : 80), 16, '120,255,225', 220, 1); leaves(e.x, e.y - 40, 14, 380); if (e.type === 'wisp') dust(e.x, e.y + 10, 5, 130, 0, 1); else dust(e.x, GY, 9, 230, 0, 1.2); sfx.shard();
 }
 // el enemigo estrellado por el remate aéreo toca el suelo: cráter, onda que alcanza a los que están cerca, gran pausa y temblor
@@ -272,7 +282,7 @@ function crater(e) {
   dust(x - 22, GY, 9, 560, -1, 1.6); dust(x + 22, GY, 9, 560, 1, 1.6); leaves(x, GY, 26, 580); sparks(x, GY - 8, 16, '#ffe2a0', 640);
   addFx({ type: 'ring', x, y: GY - 4, r0: 18, r1: 220, col: '255,226,160', dur: .36, lw: 9, flat: .26 }); addFx({ type: 'ring', x, y: GY - 4, r0: 8, r1: 124, col: '255,255,255', dur: .22, lw: 5, flat: .26 }); addFx({ type: 'flare', x, y: GY - 14, col: '255,236,190', dur: .24, s: 170 });
   decals.push({ x, t: 0, dur: 3.4, r: 98, seed: Math.random() * 99 });
-  pop(x, GY - 178, 'ESTRELLADO', '#ffd070', 20, 1);
+  pop(x, GY - 178, 'ESTRELLADO', '#ffd070', 13, 1);
   if (!e.dead) { const d = Math.round(14 * P.dmgMul); e.hp -= d; e.flash = .12; pop(x + 10, GY - 128, '' + d, '#ffe070', 30); P.combo++; P.comboT = 2.4; P.best = Math.max(P.best, P.combo); if (e.hp <= 0) kill(e); }
   for (const q of enemies) if (q !== e && !q.dead && q.spawnT <= 0 && !(q.carry > 0) && Math.abs(q.x - x) < 185 && q.y > GY - 70) strike(q, 10, { noBack: 1, fury: 1, hx: q.x, hy: GY - 50, far: 240, dirX: Math.sign(q.x - x) || 1, hs: 0, sh: 0 });
   if (boss && boss.st !== 'dead' && boss.st !== 'intro' && Math.abs(boss.x - x) < 178 * boss.S + 110 && boss.y >= GY) strike(boss, 10, { noBack: 1, fury: 1, post: 5, hx: x, hy: GY - 40, hs: 0, sh: 0 });
@@ -283,7 +293,7 @@ function hurtPlayer(dmg, srcX, o) {
   if (P.state === 'guard' && !o.unblock && facing) {
     if (P.st_t <= P.parryWin) {
       G.slow = .5; G.hitstop = .1; G.shake = 10; P.counterT = 1.5; P.fury = Math.min(100, P.fury + 25 * P.furyMul); P.inv = .45; sfx.parry();
-      pop(P.x, P.y - 170, 'PARADA PERFECTA', '#ffe9a0', 22, 1); sparks(P.x + P.face * 40, P.y - 80, 22, '#fff2b8', 700); addFx({ type: 'ring', x: P.x + P.face * 40, y: P.y - 80, r0: 10, r1: 170, col: '255,236,170', dur: .3, lw: 9 }); addFx({ type: 'flare', x: P.x + P.face * 40, y: P.y - 80, col: '255,244,200', dur: .3, s: 120 });
+      pop(P.x, P.y - 170, 'PARADA PERFECTA', '#ffe9a0', 14, 1); sparks(P.x + P.face * 40, P.y - 80, 22, '#fff2b8', 700); addFx({ type: 'ring', x: P.x + P.face * 40, y: P.y - 80, r0: 10, r1: 170, col: '255,236,170', dur: .3, lw: 9 }); addFx({ type: 'flare', x: P.x + P.face * 40, y: P.y - 80, col: '255,244,200', dur: .3, s: 120 });
       if (o.src && o.src.isBoss && o.src.st !== 'down') { o.src.post += 30; if (o.src.post >= 100) bossDown(o.src); }
       if (o.src && !o.src.isBoss) o.src.stun = 1.6;
       return 'parry';
@@ -333,7 +343,7 @@ function updatePlayer(dt) {
     if (k >= .14 && !P.cSnd) { P.cSnd = true; sfx.charge(); }
     if (k >= CHG_MIN && !P.cRdy) { P.cRdy = true; addFx({ type: 'ring', x: cx, y: cy, r0: 84, r1: 14, col: '255,244,214', dur: .2, lw: 5 }); sfx.ui(); }
     if (k >= CHG_MIN && Math.random() < dt * 14) dust(P.x + (Math.random() - .5) * 80, GY, 1, 90, 0, .8);
-    if (k >= 1 && !P.cFull) { P.cFull = true; G.shake = Math.max(G.shake, 7); sfx.chargeFull(); pop(P.x, P.y - 176, 'CARGA COMPLETA', '#ffe070', 18, 1); addFx({ type: 'flare', x: cx, y: cy, col: '255,220,130', dur: .35, s: 150 }); addFx({ type: 'ring', x: P.x, y: GY - 4, r0: 20, r1: 160, col: '255,220,130', dur: .3, lw: 6, flat: .25 }); leaves(P.x, GY, 12, 300, 1); }
+    if (k >= 1 && !P.cFull) { P.cFull = true; G.shake = Math.max(G.shake, 7); sfx.chargeFull(); pop(P.x, P.y - 176, 'CARGA COMPLETA', '#ffe070', 13, 1); addFx({ type: 'flare', x: cx, y: cy, col: '255,220,130', dur: .35, s: 150 }); addFx({ type: 'ring', x: P.x, y: GY - 4, r0: 20, r1: 160, col: '255,220,130', dur: .3, lw: 6, flat: .25 }); leaves(P.x, GY, 12, 300, 1); }
     if (P.cFull) G.shake = Math.max(G.shake, 1.6);
     if (!P.onG) pset('fall');
     else if (tryDash()) { } else if (took('G', .1)) pset('guard');
@@ -382,10 +392,10 @@ function updatePlayer(dt) {
       P.arcDone = true; const gold = n === 13 || (n === 8 && P.atkK >= 1);
       addFx({ type: 'arc', x: P.x + P.face * 26, y: P.y - 88, face: P.face, n, R: moveBox(n).x1 - moveBox(n).x0 - (n === 15 ? 56 : m.w === 'heavy' ? 46 : 24), dur: m.big ? .32 : .18, gold });
       if (n === 3 || n === 18) addFx({ type: 'lance', x: P.x + P.face * (n === 18 ? 150 : 110), y: P.y - 84, len: n === 18 ? 560 : 300, rot: P.face * .1, dur: n === 18 ? .34 : .2, w: n === 18 ? 9 : 5 });
-      if (n >= 16) { pop(P.x, P.y - 190, n === 16 ? 'LUNA DE JADE' : n === 17 ? 'MARTILLO DE THOR' : 'FILO DE LUZ', '#9ff4e4', 22, 1); if (n === 16) { G.shake = 9; addFx({ type: 'lance', x: P.x + P.face * 60, y: P.y - 70, len: 620, rot: 0, dur: .3, w: 8 }); } }
+      if (n >= 16) { pop(P.x, P.y - 190, n === 16 ? 'LUNA DE JADE' : n === 17 ? 'MARTILLO DE THOR' : 'FILO DE LUZ', '#9ff4e4', 14, 1); if (n === 16) { G.shake = 9; addFx({ type: 'lance', x: P.x + P.face * 60, y: P.y - 70, len: 620, rot: 0, dur: .3, w: 8 }); } }
       if (P.onG) { if (n === 3 || n === 4) dust(P.x + P.face * 30, GY, 4, 200, P.face, 1); else if (n === 5) dust(P.x + P.face * 50, GY, 8, 320, P.face, 1.2); else if (n === 7) { dust(P.x + P.face * 40, GY, 6, 240, P.face, 1.1); leaves(P.x + P.face * 50, GY, 10, 420, 1); } else if (n === 13) dust(P.x + P.face * 30, GY, 10, 330, P.face, 1.15); }
-      if (n === 13) { pop(P.x, P.y - 190, 'CONTRAGOLPE DE TÝR', '#ffe070', 24, 1); G.shake = 10; }
-      if (n === 8) { G.shake = Math.max(G.shake, 7 + 7 * P.atkK); if (gold) pop(P.x, P.y - 190, 'GOLPE CARGADO', '#ffe070', 22, 1); }
+      if (n === 13) { pop(P.x, P.y - 190, 'CONTRAGOLPE DE TÝR', '#ffe070', 15, 1); G.shake = 10; }
+      if (n === 8) { G.shake = Math.max(G.shake, 7 + 7 * P.atkK); if (gold) pop(P.x, P.y - 190, 'GOLPE CARGADO', '#ffe070', 14, 1); }
       if (n === 15) G.shake = Math.max(G.shake, 6);
     }
     // 6 y 8 terminan clavando el espadón en el suelo
@@ -445,11 +455,18 @@ function updatePlayer(dt) {
 }
 
 /* ---------- enemigos menores ---------- */
+// brasa: corre hacia la heroína, se enciende y estalla; daña a todo lo que tenga cerca (también a otros enemigos)
+function explode(e) {
+  const x = e.x; sfx.crater(); G.shake = Math.max(G.shake, 14); addFx({ type: 'flare', x, y: GY - 70, col: '255,170,70', dur: .4, s: 300 }); for (const r of [190, 120]) addFx({ type: 'ring', x, y: GY - 6, r0: 20, r1: r, col: '255,190,90', dur: .34, lw: 10, flat: .3 }); dust(x - 30, GY, 8, 420, -1, 1.5); dust(x + 30, GY, 8, 420, 1, 1.5); sparks(x, GY - 60, 22, '#ffc060', 620); pit(x, 58);
+  if (Math.abs(P.x - x) < 165 && P.y > GY - 170) hurtPlayer(20 + G.act * 4, x, { src: e });
+  for (const q of enemies) if (q !== e && !q.dead && q.spawnT <= 0 && Math.abs(q.x - x) < 170) { q.hp -= 34; q.flash = .12; q.stun = Math.max(q.stun, .5); q.kb = Math.sign(q.x - x) * 260; if (q.hp <= 0) kill(q); }
+  e.hp = 0; kill(e);
+}
 function spawnEnemy(k, x) {
   const hpM = 1 + G.act * .35;
-  if (k === 'd') enemies.push({ type: 'draugr', x, y: GY, face: x < P.x ? 1 : -1, hp: 64 * hpM, state: 'walk', t: 0, stun: 0, kb: 0, seed: Math.random() * 9, spawnT: .6, flash: 0, vy: 0, air: false, down: 0, rot: 0, vr: 0, jug: 0, hang: 0, bnc: 0, apex: 0, slam: 0, lie: 0, carry: 0 });
+  if (k !== 'w') enemies.push({ type: 'draugr', shield: k === 's' ? 1 : 0, bomb: k === 'b' ? 1 : 0, x, y: GY, face: x < P.x ? 1 : -1, hp: (k === 's' ? 92 : k === 'b' ? 30 : 64) * hpM, state: 'walk', t: 0, stun: 0, kb: 0, seed: Math.random() * 9, spawnT: .6, flash: 0, vy: 0, air: false, down: 0, rot: 0, vr: 0, jug: 0, hang: 0, bnc: 0, apex: 0, slam: 0, lie: 0, carry: 0 });
   else enemies.push({ type: 'wisp', x, y: GY - 420, face: -1, hp: 34 * hpM, t: Math.random() * 6, stun: 0, kb: 0, cd: 1.6 + Math.random() * 1.5, spawnT: .3, flash: 0, side: x < P.x ? -1 : 1, vy: 0, fall: 0, bnc: 0, hang: 0, carry: 0, slam: 0 });
-  leaves(x, GY, 16, 380, 1); if (k === 'd') dust(x, GY, 6, 150, 0, 1.1);
+  leaves(x, GY, 16, 380, 1); if (k !== 'w') dust(x, GY, 6, 150, 0, 1.1);
 }
 function updateEnemies(dt) {
   for (const e of enemies) {
@@ -483,7 +500,8 @@ function updateEnemies(dt) {
     if (e.stun > 0) { e.stun -= dt; continue; }
     const dx = P.x - e.x, ad = Math.abs(dx);
     if (e.type === 'draugr') {
-      if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > 96) e.x += e.face * (88 + G.act * 14) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; } }
+      if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > (e.bomb ? 118 : 96)) e.x += e.face * (88 + G.act * 14) * (e.bomb ? 2.1 : e.shield ? .78 : 1) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; if (e.bomb) sfx.warn(1); } }
+      else if (e.bomb && e.state === 'wind') { if (e.t > .85) explode(e); }
       else if (e.state === 'wind') { if (e.t > .64 - .08 * G.act) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(15 + G.act * 4, e.x, { src: e }); } }
       else if (e.state === 'swing') { if (e.t > .18) { e.state = 'rec'; e.t = 0; } }
       else if (e.t > .75) { e.state = 'walk'; e.t = 0; }
@@ -497,6 +515,17 @@ function updateEnemies(dt) {
 }
 // dibuja un enemigo menor; el draugr gira al salir despedido y queda tendido al caer
 function drawSmall(x, e) {
+  drawSmall0(x, e); if (e.type !== 'draugr' || e.spawnT > 0 || e.dead) return;
+  if (e.shield && !e.rot && !e.lie) { const bx = e.x + e.face * 30, by = e.y - 74 + Math.sin(G.t * 3 + e.seed) * 1.5; x.save(); x.translate(bx, by); x.scale(e.face, 1); x.rotate(-.08);
+    x.fillStyle = 'rgba(12,8,14,.85)'; x.beginPath(); x.ellipse(0, 0, 23, 39, 0, 0, TAU); x.fill();
+    const g = x.createLinearGradient(-20, -30, 20, 30); g.addColorStop(0, '#9a6a3a'); g.addColorStop(.5, '#6e4526'); g.addColorStop(1, '#3e2414'); x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, 20, 36, 0, 0, TAU); x.fill();
+    x.save(); x.beginPath(); x.ellipse(0, 0, 20, 36, 0, 0, TAU); x.clip(); x.strokeStyle = 'rgba(30,16,8,.55)'; x.lineWidth = 1.4; for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(i * 8, -40); x.lineTo(i * 8 + 2, 40); x.stroke(); } x.fillStyle = 'rgba(160,30,30,.55)'; x.beginPath(); x.moveTo(-20, -6); x.lineTo(20, -14); x.lineTo(20, 4); x.lineTo(-20, 12); x.fill(); x.restore();
+    x.strokeStyle = '#8f8a86'; x.lineWidth = 3.2; x.beginPath(); x.ellipse(0, 0, 19, 35, 0, 0, TAU); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1.2; x.beginPath(); x.ellipse(0, 0, 19, 35, 0, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
+    const b = x.createRadialGradient(-2, -3, 1, 0, 0, 8); b.addColorStop(0, '#e8e4dc'); b.addColorStop(1, '#5c5852'); x.fillStyle = b; x.beginPath(); x.ellipse(0, 0, 6.5, 8, 0, 0, TAU); x.fill(); x.restore(); }
+  if (e.bomb) { const w = e.state === 'wind' ? e.t / .85 : 0, pu = .55 + .45 * Math.sin(G.t * (10 + w * 34)), r = 46 + w * 60; x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(e.x, e.y - 78, 2, e.x, e.y - 78, r); g.addColorStop(0, `rgba(255,${200 - w * 60 | 0},90,${(.5 + w * .4) * pu})`); g.addColorStop(.5, `rgba(255,110,30,${(.22 + w * .3) * pu})`); g.addColorStop(1, 'rgba(255,80,20,0)'); x.fillStyle = g; x.beginPath(); x.arc(e.x, e.y - 78, r, 0, TAU); x.fill(); x.restore();
+    if (Math.random() < .3 + w) parts.push({ type: 'glow', x: e.x + (Math.random() - .5) * 40, y: e.y - 60 - Math.random() * 60, vx: 0, vy: -90, life: .5, max: .5, col: '255,160,60', g: 0, s: 2 + Math.random() * 3 }); }
+}
+function drawSmall0(x, e) {
   if (e.type !== 'draugr') return drawWisp(x, e, TH, G.t);
   if (!e.rot && !e.lie) return drawDraugr(x, e, TH, G.t);
   const py = 78 - 60 * e.lie; x.save(); x.translate(e.x, e.y - py); x.rotate(e.rot); x.translate(-e.x, -(e.y - 78)); drawDraugr(x, e, TH, G.t); x.restore();
@@ -517,7 +546,7 @@ function updateProjs(dt) {
 const BOSS_HP = [2800, 1400, 3200];   // vida de Hati, Sköll y Fenrir (manda sobre WOLVES[k].hp): cada lobo dura entre minuto y medio y dos minutos y medio jugando con cuidado
 function mkBoss(kind, x) { const d = WOLVES[kind], hp = BOSS_HP[kind] || d.hp; return { isBoss: true, kind, x, y: GY, groundY: GY, vx: 0, vy: 0, face: -1, S: d.S, hp, max: hp, dhp: hp, post: 0, st: 'intro', t: 0, ph: 1, cool: 1, walk: 0, moving: 1, turnT: 0, bind: 0, flash: 0, eyeFlash: 0, howlCd: 5, spCd: 4, flag: 0, hitDone: 0, rep: 0, fur: makeWolfFur(kind), pose: { crouch: 0, pitch: 0, headA: 0, jaw: 0, tailA: 0, pawLift: 0, air: 0, stretch: 0, down: 0 }, tp: {} }; }
 function bset(b, s, cool) { b.st = s; b.t = 0; b.flag = 0; b.hitDone = 0; if (cool !== undefined) b.cool = cool; }
-function bossDown(b) { b.post = 100; bset(b, 'down'); b.y = GY; b.vy = 0; G.slow = .5; G.shake = 16; sfx.thud(); pop(b.x, b.y - 300 * b.S, '¡POSTURA ROTA!', '#ffe070', 30, 1); leaves(b.x, GY, 40, 520); dust(b.x, GY, 24, 560, 0, 1.9); haz = haz.filter(h => h.type !== 'sweep'); }
+function bossDown(b) { b.post = 100; bset(b, 'down'); b.y = GY; b.vy = 0; G.slow = .5; G.shake = 16; sfx.thud(); pop(b.x, b.y - 300 * b.S, '¡POSTURA ROTA!', '#ffe070', 19, 1); leaves(b.x, GY, 40, 520); dust(b.x, GY, 24, 560, 0, 1.9); haz = haz.filter(h => h.type !== 'sweep'); }
 function headPos(b) { return [b.x + b.face * 215 * b.S, b.y - (215 - b.pose.crouch * 48) * b.S]; }
 function warn(b, red) { b.eyeFlash = 1; b.eyeCol = red ? '#ff4040' : '#ffffff'; sfx.warn(red); const h = headPos(b); addFx({ type: 'flare', x: h[0] - b.face * 60 * b.S, y: h[1], col: red ? '255,70,60' : '255,255,230', dur: .4, s: 150 }); }
 function frontHit(b, from, to, dmg, o) { const a = b.x + b.face * from * b.S, c = b.x + b.face * to * b.S; if (P.x > Math.min(a, c) - 18 && P.x < Math.max(a, c) + 18 && P.y > GY - ((o && o.h) || 200) * b.S) { const r = hurtPlayer(dmg, b.x, Object.assign({ src: b }, o)); if (r === 'parry' && b.st !== 'down') { bset(b, 'recoil'); } return r; } return null; }
@@ -538,7 +567,7 @@ function updateBoss(b, dt) {
   if (b.st !== 'down' && b.st !== 'dead' && b.post > 0) b.post = Math.max(0, b.post - 2.2 * dt);
   b.flareCd = (b.flareCd || 0) - dt;
   // Sköll castiga la presión continua: 6 golpes seguidos en 2,2 s y estalla (no si tiene la postura rota)
-  if (b.kind === 1 && b.pressN >= 6 && b.flareCd <= 0 && !(b.bind > 0) && !['down', 'dead', 'intro', 'flare', 'howl'].includes(b.st)) { b.pressN = 0; b.flareCd = 5; bset(b, 'flare'); warn(b, 1); sfx.charge(); pop(b.x, b.y - 330 * S, 'LLAMARADA SOLAR', '#ffb040', 26, 1); addFx({ type: 'ring', x: b.x, y: GY - 6, r0: 330, r1: 60, col: '255,190,80', dur: .6, lw: 9, flat: .3 }); addFx({ type: 'ring', x: b.x, y: b.y - 120 * S, r0: 330, r1: 40, col: '255,214,120', dur: .6, lw: 6 }); }
+  if (b.kind === 1 && b.pressN >= 6 && b.flareCd <= 0 && !(b.bind > 0) && !['down', 'dead', 'intro', 'flare', 'howl'].includes(b.st)) { b.pressN = 0; b.flareCd = 5; bset(b, 'flare'); warn(b, 1); sfx.charge(); pop(b.x, b.y - 330 * S, 'LLAMARADA SOLAR', '#ffb040', 16, 1); addFx({ type: 'ring', x: b.x, y: GY - 6, r0: 330, r1: 60, col: '255,190,80', dur: .6, lw: 9, flat: .3 }); addFx({ type: 'ring', x: b.x, y: b.y - 120 * S, r0: 330, r1: 40, col: '255,214,120', dur: .6, lw: 6 }); }
   if (b.bind > 0 && b.st !== 'dead' && b.st !== 'down') { b.bind -= dt; tp.crouch = .6; tp.headA = .35; }
   else switch (b.st) {
     case 'flare': {
@@ -550,7 +579,7 @@ function updateBoss(b, dt) {
     case 'intro': if (b.t < 1.3) { b.x -= 240 * dt; b.walk += dt * 9; b.moving = 1; } else { tp.headA = -.75; tp.jaw = 1; tp.pitch = -.16; if (!b.flag) { b.flag = 1; sfx.howl(b.kind === 2); G.shake = 10; } } if (b.t > 2.7) bset(b, 'idle', .6); break;
     case 'idle': {
       b.cool -= dt * sp;
-      if (b.ph === 1 && b.hp < b.max * .5) { b.ph = 2; b.howlCd = 11; bset(b, 'howl'); pop(b.x, b.y - 320 * S, '¡FURIA DEL LOBO!', '#ff8060', 28, 1); break; }
+      if (b.ph === 1 && b.hp < b.max * .5) { b.ph = 2; b.howlCd = 11; bset(b, 'howl'); pop(b.x, b.y - 320 * S, '¡FURIA DEL LOBO!', '#ff8060', 17, 1); break; }
       if (dir !== b.face) { b.turnT += dt; if (b.turnT > .5 / sp) { if (ad < 330 * S && Math.random() < .55) bset(b, 'tail'); else { b.face = dir; b.turnT = 0; } } } else b.turnT = 0;
       if (ad > 350 * S && dir === b.face) { b.x += dir * (150 + 35 * b.kind) * sp * dt; b.walk += dt * 8.5 * sp; b.moving = 1; }
       if (b.cool <= 0 && dir === b.face && P.state !== 'dead') bossChoose(b, ad); break;
@@ -942,10 +971,16 @@ function drawTexts() {
 // destello al recibir un golpe: se vuelve a pintar la figura sumando luz. (Antes era ctx.filter = brightness, que obliga al navegador a
 // procesar la imagen por software en cada cuadro y hundía los fps justo al pelear.)
 function hitFlash(draw, a) { const al = ctx.globalAlpha; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * a; draw(); ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al; }
+const SLOPE = .1;
+function slopeK(cam) { return TH && TH.id === 2 && G.mode !== 'story' && G.mode !== 'title' ? SLOPE * clamp((G.bx0 - 200 - cam) / 700, 0, 1) : 0; }
 function renderWorld(showActors) {
   const sx = (Math.random() - .5) * G.shake * 2, sy = (Math.random() - .5) * G.shake * 2, cam = G.cam;
-  ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); drawBack(ctx, TH, cam); drawMist(0); drawAmb(0);
-  ctx.save(); ctx.translate(-cam, 0);
+  // cuesta arriba: el mundo se dibuja inclinado (el suelo sube hacia la derecha) y el fondo lejano se hunde al ganar altura; la lógica sigue siendo plana
+  const sk = slopeK(cam), shear = () => { ctx.translate(0, sk * W * .45); ctx.transform(1, -sk, 0, 1, 0, 0); };
+  ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
+  if (sk) { ctx.drawImage(TH.skyC, 0, 0, W, H); ctx.save(); shear(); for (const L of TH.back) drawTile(ctx, L, cam, Math.min(170, cam * sk * (1 - L[1]) * .3)); ctx.fillStyle = TH.fg; ctx.fillRect(-20, H - 4, W + 40, 400); drawTile(ctx, TH.groundL, cam); ctx.restore(); } else drawBack(ctx, TH, cam);
+  drawMist(0); drawAmb(0);
+  ctx.save(); if (sk) shear(); ctx.translate(-cam, 0);
   if (showActors) {
     const sl = [];
     for (const e of enemies) { if (e.x < cam - 400 || e.x > cam + W + 400) continue;
@@ -963,7 +998,7 @@ function renderWorld(showActors) {
     if (P.po) { drawGhosts(); drawHero(ctx, P, P.po); drawBladeGlow(); drawPause(); }
     drawFx(); drawTexts();
   }
-  ctx.restore(); drawMist(1); drawAmb(1); drawFront(ctx, TH, cam, G.rt); ctx.restore();
+  ctx.restore(); drawMist(1); drawAmb(1); if (sk) { ctx.save(); shear(); drawTile(ctx, TH.fgL, cam); ctx.fillStyle = TH.fg; ctx.fillRect(-20, H - 2, W + 40, 400); ctx.restore(); } drawFront(ctx, TH, cam, G.rt, !!sk); ctx.restore();
 }
 function bar(x, y, w, h, v, dv, c0, c1) {
   ctx.fillStyle = 'rgba(10,6,14,.72)'; ctx.beginPath(); ctx.moveTo(x - 8, y + h / 2); ctx.lineTo(x, y - 3); ctx.lineTo(x + w, y - 3); ctx.lineTo(x + w + 8, y + h / 2); ctx.lineTo(x + w, y + h + 3); ctx.lineTo(x, y + h + 3); ctx.fill(); ctx.strokeStyle = 'rgba(232,184,74,.75)'; ctx.lineWidth = 1.4; ctx.stroke();

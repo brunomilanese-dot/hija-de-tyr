@@ -1301,7 +1301,8 @@ let ROT = false; const VP = document.createElement('div'); VP.style.cssText = 'p
 // Safari acerca la página con toques rápidos o pellizcos aunque se le pida que no: se corta en el origen y, si aun así queda acercada, se devuelve a tamaño real
 const zoomed = () => !!(window.visualViewport && visualViewport.scale > 1.02);
 for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-for (const t of ['touchend', 'pointerup']) document.addEventListener(t, () => auInit());   // iOS sólo deja partir el sonido al levantar el dedo
+for (const t of ['touchend', 'pointerup', 'click', 'touchstart']) document.addEventListener(t, () => auInit(), { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AU.ctx && AU.ctx.state !== 'running') { const p = AU.ctx.resume(); if (p && p.catch) p.catch(() => { }); } });   // iOS sólo deja partir el sonido al levantar el dedo
 function unzoom() { if (!zoomed()) return; const m = document.querySelector('meta[name=viewport]'), c = 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; m.setAttribute('content', c + ',shrink-to-fit=no'); setTimeout(() => { m.setAttribute('content', c); scrollTo(0, 0); refit(); }, 60); }
 if (window.visualViewport) { let zt = 0; visualViewport.addEventListener('resize', () => { clearTimeout(zt); zt = setTimeout(unzoom, 180); }); }
 function fit() {

@@ -8,8 +8,17 @@ const MEL = [
   [[0, 7, 2], [2, 8, 2], [4, 9, 4], [8, 7, 4], [12, 4, 4]], [[0, 5, 4], [4, 7, 4], [8, 9, 6], [14, 7, 2]],
   [[0, 9, 4], [4, 8, 2], [6, 7, 2], [8, 6, 4], [12, 4, 4]], [[0, 6, 4], [4, 4, 4], [8, 7, 8]]
 ];
+/* iPhone: con el interruptor lateral en silencio, Safari calla el sonido de la página. Se pide la categoría "reproducción" (iOS 17+) y, como respaldo,
+   se deja sonando en bucle un audio mudo: con eso el juego suena aunque el teléfono esté en silencio. */
+function auUnmute() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { }
+  try { if (!AU.sil) { const n = 4410, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); }; w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 44100, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+      const el = AU.sil = document.createElement('audio'); el.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); el.loop = true; el.setAttribute('playsinline', ''); el.setAttribute('x-webkit-airplay', 'deny'); el.preload = 'auto'; }
+    if (AU.sil.paused) { const p = AU.sil.play(); if (p && p.catch) p.catch(() => { }); } } catch (e) { }
+}
 function auInit() {
-  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  auUnmute();
+  if (AU.ctx) { if (AU.ctx.state !== 'running') { const p = AU.ctx.resume(); if (p && p.catch) p.catch(() => { }); } return; }
   try {
     const c = AU.ctx = new (window.AudioContext || window.webkitAudioContext)();
     AU.master = c.createGain(); AU.master.gain.value = .8; const comp = c.createDynamicsCompressor(); AU.master.connect(comp); comp.connect(c.destination);

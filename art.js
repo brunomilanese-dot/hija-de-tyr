@@ -246,7 +246,12 @@ function buildTheme(i) {
 }
 // las capas se colocan sobre la rejilla de píxeles reales (no lógicos) para que el desplazamiento sea suave y sin costuras entre baldosas
 function drawTile(ctx, L, cam, dy) { const c = L[0], tw = L[2], y = (L[3] || 0) + (dy || 0), hh = L[4] || H; let o = -((cam * L[1]) % tw); if (o > 0) o -= tw; for (let x = o; x < W; x += tw) { const a = Math.round(x * RS) / RS, b = Math.round((x + tw) * RS) / RS; ctx.drawImage(c, a, y, b - a, hh); } }
-function drawBack(ctx, th, cam) { ctx.drawImage(th.skyC, 0, 0, W, H); for (const L of th.back) drawTile(ctx, L, cam); drawTile(ctx, th.groundL, cam); }
+// fondo lejano pintado (Gemini) en lugar del cielo liso: cubre la pantalla y se desplaza muy poco con la cámara
+const BGIMG = {}; for (const [k, f] of [[0, 'bg1.jpg'], [1, 'bg2.jpg'], [2, 'bg3.jpg']]) { const im = new Image(); im.src = f; BGIMG[k] = im; }
+function drawSky(ctx, th, cam, dy) { const im = BGIMG[th.id]; if (!(im && im.complete && im.naturalWidth)) return ctx.drawImage(th.skyC, 0, 0, W, H);
+  const k = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.16, iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.drawImage(im, -Math.min(iw - W, cam * .018), -(ih - H) * .25 + Math.min((ih - H) * .25, dy || 0), iw, ih); }
+const bgOn = th => { const im = BGIMG[th.id]; return !!(im && im.complete && im.naturalWidth); };
+function drawBack(ctx, th, cam) { drawSky(ctx, th, cam); for (const L of th.back) { if (th.id === 2 && L === th.back[0] && bgOn(th)) continue; drawTile(ctx, L, cam); } drawTile(ctx, th.groundL, cam); }
 function drawFront(ctx, th, cam, t, noFg) {
   if (!noFg) drawTile(ctx, th.fgL, cam);
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .75 + Math.sin(t * .7) * .25; ctx.drawImage(th.rays, Math.sin(t * .23) * 30 - 20, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';

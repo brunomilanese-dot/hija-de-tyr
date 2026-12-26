@@ -660,7 +660,7 @@ function startAct(i, atBoss) {
   G.cam = clamp(P.x - 500, 0, G.L - W); initAmb(); initChains(); G.mode = 'play'; setMusic('explore', i); G.banner = { t: 0, title: TH.title, sub: TH.sub }; G.hintT = i === 0 && !atBoss ? 20 : 0; if (P.wlNew) { P.wlNew = false; G.learn = { t: 0, w: P.wl }; } snap();
 }
 // ilustraciones de la historia (pintadas por Gemini), una por pantalla de acto
-const STIMG = {}; for (const [k, f] of [['ACTO I', 'story1.jpg'], ['ACTO II', 'story2.jpg'], ['ACTO III', 'story3.jpg'], ['FIN', 'story4.jpg']]) { const im = new Image(); im.src = f; STIMG[k] = im; }
+const STIMG = {}; for (const [k, f] of [['ACTO I', 'story1.jpg'], ['ACTO II', 'story2.jpg'], ['ACTO III', 'story3.jpg'], ['FIN', 'story4.jpg'], ['PORTADA', 'cover.jpg']]) { const im = new Image(); im.src = f; STIMG[k] = im; }
 function showStory(lines, next, theme, head) { if (theme !== undefined) { TH = buildTheme(theme); initAmb(); } G.story = { lines, i: 0, ch: 0, next, head }; G.mode = 'story'; setMusic('story', theme); KP.ANY = undefined; }
 function bossDefeated(k) {
   if (k === 0) P.skills[1] = true; if (k === 1) P.skills[2] = true; if (k < 2 && P.wl < k + 2) { P.wl = k + 2; P.wlNew = true; } setMusic('explore', k);
@@ -978,7 +978,7 @@ function renderWorld(showActors) {
   // cuesta arriba: el mundo se dibuja inclinado (el suelo sube hacia la derecha) y el fondo lejano se hunde al ganar altura; la lógica sigue siendo plana
   const sk = slopeK(cam), shear = () => { ctx.translate(0, sk * W * .45); ctx.transform(1, -sk, 0, 1, 0, 0); };
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
-  if (sk) { ctx.drawImage(TH.skyC, 0, 0, W, H); ctx.save(); shear(); for (const L of TH.back) drawTile(ctx, L, cam, Math.min(170, cam * sk * (1 - L[1]) * .3)); ctx.fillStyle = TH.fg; ctx.fillRect(-20, H - 4, W + 40, 400); drawTile(ctx, TH.groundL, cam); ctx.restore(); } else drawBack(ctx, TH, cam);
+  if (sk) { drawSky(ctx, TH, cam, cam * .02); ctx.save(); shear(); for (const L of TH.back) { if (L === TH.back[0] && bgOn(TH)) continue; drawTile(ctx, L, cam, Math.min(170, cam * sk * (1 - L[1]) * .3)); } ctx.fillStyle = TH.fg; ctx.fillRect(-20, H - 4, W + 40, 400); drawTile(ctx, TH.groundL, cam); ctx.restore(); } else drawBack(ctx, TH, cam);
   drawMist(0); drawAmb(0);
   ctx.save(); if (sk) shear(); ctx.translate(-cam, 0);
   if (showActors) {
@@ -1067,6 +1067,7 @@ function render() {
     { const sl = [{ fn: x => drawWolf(x, TB, G.rt), alt: 0, scr: 1, x: TB.x, r: 470 * TB.S, h: 420 * TB.S, key: TB, every: 4 }]; if (P.po) sl.push({ fn: x => drawHero(x, P, P.po), alt: 0, x: P.x, r: 250, h: 210, key: P, every: 3, ph: 1 }); castShadows(sl, G.cam, 0); shadow(TB.x + 12, GY, 180, .34); shadow(TB.x + 118, GY, 58, .4); shadow(TB.x - 92, GY, 58, .4); shadow(P.x - G.cam, GY, 26, .55); } drawWolf(ctx, TB, G.rt);
     if (P.po) { ctx.save(); ctx.translate(-G.cam, 0); drawHero(ctx, P, P.po); ctx.restore(); }
     drawAmb(1); drawFront(ctx, TH, G.cam, G.rt);
+    { const im = STIMG.PORTADA; if (im && im.complete && im.naturalWidth) { const k = Math.max(W / im.naturalWidth, H / im.naturalHeight) * (1.03 + .02 * Math.sin(G.rt * .15)), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.drawImage(im, (W - iw) / 2, (H - ih) * .4, iw, ih); const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,3,6,.55)'); g.addColorStop(.4, 'rgba(8,3,6,.1)'); g.addColorStop(.7, 'rgba(8,3,6,.25)'); g.addColorStop(1, 'rgba(8,3,6,.8)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } }
     let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(12,4,6,.82)'); g.addColorStop(.42, 'rgba(12,4,6,.18)'); g.addColorStop(.7, 'rgba(12,4,6,0)'); g.addColorStop(1, 'rgba(12,4,6,.8)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const cx = W / 2, cy = 190; ctx.save(); ctx.translate(cx, cy); ctx.globalCompositeOperation = 'lighter';
     const rg = ctx.createRadialGradient(0, 0, 10, 0, 0, 330); rg.addColorStop(0, 'rgba(255,190,90,.34)'); rg.addColorStop(1, 'rgba(255,150,40,0)'); ctx.fillStyle = rg; ctx.fillRect(-340, -340, 680, 680);

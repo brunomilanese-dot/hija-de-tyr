@@ -134,3 +134,89 @@ drawWisp = function (ctx, e, th, t) {
   ctx.rotate((e.stun > .1 ? .7 : 0) + Math.sin(t * 2.4 + sd) * .07 - k * .16); eDraw(ctx, S.beak, 10, 4, .1 + k * .55); if (k > 0) eGlow(ctx, [255, 226, 140], 38, 12, 12 + 26 * k, k); eDraw(ctx, S.rav, 0, 0, 0);
   eGlow(ctx, hot ? [255, 210, 90] : c, 6, -5, 14, .9); ctx.fillStyle = hot ? '#ffe9a0' : `rgb(${c})`; ctx.beginPath(); ctx.moveTo(1, -7); ctx.quadraticCurveTo(7, -6.4, 11, -3.8); ctx.quadraticCurveTo(5, -1.6, 1, -7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(6, -5, 1.4, .8, .4, 0, TAU); ctx.fill(); ctx.restore();
 };
+
+/* ---------- enemigos nuevos: cuervo de Hel (cae en picado), vǫlva espectral (runas que estallan bajo los pies) y gólem de piedra (golpe que hace temblar el suelo) ---------- */
+function drawCrow(ctx, e, th, t) {
+  const hot = e.st === 'aim' || e.st === 'dive', gl = e.stun > .1 ? [150, 150, 160] : hot ? [255, 84, 60] : enemySprites(th.id).p.gl, dive = e.st === 'dive', sd = e._s = e._s || Math.random() * 9;
+  const fl = e.fall ? Math.sin(t * 34 + sd) * .5 : dive ? .95 : Math.sin(t * (e.st === 'aim' ? 17 : 9.5) + sd), tilt = dive ? Math.atan2(e.dvy, Math.abs(e.dvx)) : e.st === 'aim' ? -.3 : .1 * Math.sin(t * 2 + sd) + (e.fall ? .9 : 0);
+  ctx.save(); ctx.translate(e.x, e.y + (dive || e.fall ? 0 : -fl * 5)); if (e.dead) ctx.globalAlpha *= clamp(1 - e.t / .4, 0, 1); if (e.spawnT > 0) ctx.globalAlpha *= clamp(1 - e.spawnT / .3, 0, 1); ctx.scale(e.face * 1.2, 1.2); ctx.rotate(tilt);
+  if (hot) eGlow(ctx, gl, 6, -2, 60, .45);
+  const wing = (a, sc, c0, c1) => { ctx.save(); ctx.translate(-3, -7); ctx.rotate(a); ctx.scale(sc, sc); const g = ctx.createLinearGradient(0, 0, -6, -62); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(10, 2); ctx.quadraticCurveTo(17, -30, 7, -64); ctx.lineTo(1, -52); ctx.lineTo(-4, -60); ctx.lineTo(-8, -46); ctx.lineTo(-14, -52); ctx.lineTo(-16, -36); ctx.lineTo(-22, -40); ctx.lineTo(-21, -22); ctx.lineTo(-26, -22); ctx.lineTo(-13, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(190,200,255,.2)'; ctx.lineWidth = 1; for (const [x0, y0, x1, y1] of [[6, -8, 5, -52], [0, -6, -5, -48], [-6, -4, -13, -40], [-10, -2, -19, -28]]) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } ctx.restore(); };
+  const wa = dive ? -2.05 : -(1.0 + fl * 1.05);
+  wing(wa - .22, dive ? .8 : .94, '#0b0a12', '#191726');
+  // cola en abanico
+  ctx.fillStyle = '#0d0c14'; ctx.beginPath(); ctx.moveTo(-14, -5); ctx.lineTo(-46, -9); ctx.lineTo(-42, -3); ctx.lineTo(-50, 0); ctx.lineTo(-43, 4); ctx.lineTo(-46, 10); ctx.lineTo(-14, 6); ctx.fill();
+  // patas con garras (adelantadas en el picado)
+  ctx.strokeStyle = '#c9a85a'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; for (const o of [0, 5]) { const k = dive ? 1 : 0; ctx.beginPath(); ctx.moveTo(-2 + o, 8); ctx.lineTo(lerp(-8, 14, k) + o, lerp(18, 20, k)); ctx.stroke(); ctx.beginPath(); ctx.moveTo(lerp(-8, 14, k) + o, lerp(18, 20, k)); ctx.lineTo(lerp(-3, 22, k) + o, lerp(22, 24, k)); ctx.moveTo(lerp(-8, 14, k) + o, lerp(18, 20, k)); ctx.lineTo(lerp(-13, 20, k) + o, lerp(22, 17, k)); ctx.stroke(); }
+  // cuerpo y cabeza
+  const g = ctx.createLinearGradient(0, -14, 0, 12); g.addColorStop(0, '#2a2838'); g.addColorStop(.5, '#14121c'); g.addColorStop(1, '#07060b'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 24, 12, -.08, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -9); ctx.quadraticCurveTo(22, -20, 31, -10); ctx.quadraticCurveTo(32, -1, 20, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(160,170,230,.16)'; ctx.beginPath(); ctx.ellipse(-2, -5, 17, 4, -.1, 0, TAU); ctx.fill();
+  // plumas erizadas del cuello y pico de hueso
+  ctx.fillStyle = '#14121c'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(8 + i * 3, -8 - i); ctx.lineTo(3 + i * 3, -17 - i * 1.5 - Math.sin(t * 7 + i) * 1.5); ctx.lineTo(14 + i * 3, -9 - i); ctx.fill(); }
+  const bk = e.st === 'aim' ? .28 : 0; ctx.fillStyle = '#e2d2a6'; ctx.beginPath(); ctx.moveTo(28, -12); ctx.quadraticCurveTo(42, -11 - bk * 10, 50, -3 - bk * 12); ctx.lineTo(29, -5); ctx.fill(); ctx.fillStyle = '#a58c5c'; ctx.beginPath(); ctx.moveTo(29, -5); ctx.lineTo(46, -1 + bk * 8); ctx.lineTo(28, -1); ctx.fill();
+  eGlow(ctx, gl, 25, -10, 11, .9); ctx.fillStyle = `rgb(${gl})`; ctx.beginPath(); ctx.arc(25, -10, 2.6, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(25.6, -10.6, 1, 0, TAU); ctx.fill();
+  wing(wa, dive ? .86 : 1, '#1c1a28', '#34324a');
+  ctx.restore();
+}
+function drawWitch(ctx, e, th, t) {
+  const gl = e.stun > .1 ? [150, 150, 160] : [214, 140, 255], k = clamp((e.cast || 0) / .9, 0, 1), ck = Math.sin(k * Math.PI), sd = e._s = e._s || Math.random() * 9, bob = Math.sin(t * 1.7 + sd) * 5;
+  ctx.save(); ctx.translate(e.x, e.y + bob); let al = 1; if (e.dead) al *= clamp(1 - e.t / .4, 0, 1); if (e.spawnT > 0) al *= clamp(1 - e.spawnT / .3, 0, 1); if (e.blink > 0) al *= clamp(1 - e.blink / .3, 0, 1); ctx.globalAlpha *= al; ctx.scale(e.face * 1.12, 1.12); if (e.fall) ctx.rotate(-.5);
+  eGlow(ctx, gl, 0, -6, 92, .2 + .3 * ck);
+  // báculo con astas y brasa mágica
+  const sx = 30 + ck * 6, sy = -86 - ck * 14; ctx.strokeStyle = '#3a2c22'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(24, 56); ctx.quadraticCurveTo(22, -10, sx, sy + 10); ctx.stroke();
+  ctx.strokeStyle = '#d9cdb0'; ctx.lineWidth = 2.6; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx, sy + 10); ctx.quadraticCurveTo(sx + s * 13, sy + 4, sx + s * 12, sy - 12); ctx.moveTo(sx + s * 10, sy + 2); ctx.lineTo(sx + s * 19, sy - 3); ctx.stroke(); }
+  eGlow(ctx, gl, sx, sy, 20 + ck * 26, .8 + ck * .6); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, 3 + ck * 2.5, 0, TAU); ctx.fill();
+  // brazo lejano alzado al conjurar
+  ctx.fillStyle = '#120f1b'; ctx.beginPath(); ctx.moveTo(-8, -44); ctx.lineTo(lerp(-20, -30, ck), lerp(-12, -78, ck)); ctx.lineTo(lerp(-26, -22, ck), lerp(8, -58, ck)); ctx.lineTo(-14, -26); ctx.fill(); if (ck > .05) eGlow(ctx, gl, lerp(-20, -30, ck), lerp(-12, -82, ck), 16, ck);
+  // manto: oscuro arriba y se deshace en jirones transparentes
+  const g = ctx.createLinearGradient(0, -50, 0, 78); g.addColorStop(0, '#221b33'); g.addColorStop(.55, '#191427'); g.addColorStop(1, 'rgba(25,20,39,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-17, -46); ctx.quadraticCurveTo(-30, 6, -38 + Math.sin(t * 2 + sd) * 4, 54);
+  for (let i = 0; i <= 8; i++) ctx.lineTo(-38 + i * 9.5 + Math.sin(t * 2.6 + i * 1.3 + sd) * 4, (i % 2 ? 80 : 56) + Math.sin(t * 3.1 + i + sd) * 5); ctx.quadraticCurveTo(30, 6, 17, -46); ctx.fill();
+  // pliegues y cenefa de runas
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.6; for (const x of [-14, -2, 11]) { ctx.beginPath(); ctx.moveTo(x * .5, -34); ctx.quadraticCurveTo(x * 1.2, 10, x * 1.9 + Math.sin(t * 2.6 + x + sd) * 3, 58); ctx.stroke(); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${gl},${.5 + .5 * ck})`; ctx.lineWidth = 1.5; for (let i = 0; i < 4; i++) { const y = -24 + i * 15; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(i % 2 ? 5 : -5, y + 5); ctx.lineTo(0, y + 10); if (i % 2) { ctx.moveTo(-4, y + 2); ctx.lineTo(4, y + 8); } ctx.stroke(); } ctx.restore();
+  // brazo del báculo
+  ctx.fillStyle = '#2b2340'; ctx.beginPath(); ctx.moveTo(8, -44); ctx.lineTo(sx - 4, lerp(-22, -40, ck)); ctx.lineTo(sx - 8, lerp(0, -18, ck)); ctx.lineTo(4, -22); ctx.fill(); ctx.fillStyle = '#cfc4b4'; ctx.beginPath(); ctx.arc(sx - 5, lerp(-18, -36, ck), 4, 0, TAU); ctx.fill();
+  // capucha puntiaguda, hueco del rostro y ojos
+  ctx.fillStyle = '#2b2340'; ctx.beginPath(); ctx.moveTo(-19, -40); ctx.quadraticCurveTo(-27, -78, -12, -96); ctx.quadraticCurveTo(-2, -88, 12, -84); ctx.quadraticCurveTo(24, -70, 19, -46); ctx.lineTo(12, -38); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.moveTo(-12, -96); ctx.quadraticCurveTo(-2, -88, 12, -84); ctx.quadraticCurveTo(0, -80, -12, -64); ctx.fill();
+  ctx.fillStyle = '#040308'; ctx.beginPath(); ctx.ellipse(6, -60, 10, 14, .12, 0, TAU); ctx.fill();
+  for (const x of [3, 11]) { eGlow(ctx, gl, x, -62, 7, 1); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, -62, 1.8, 1.1, 0, 0, TAU); ctx.fill(); }
+  // collar de huesos
+  ctx.fillStyle = '#d9cdb0'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(-9 + i * 5, -39 + Math.sin(i * 1.5) * 2.5 + 3, 1.6, 3.4, i * .3 - .6, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function drawGolem(ctx, e, th, t) {
+  const C = [['#8d8472', '#5a5246', '#2f2a24'], ['#74524a', '#432e29', '#1f1311'], ['#9db0cf', '#5c6d92', '#28324e']][th.id] || ['#8d8472', '#5a5246', '#2f2a24'], cap = ['#6f8a3a', '#ff8a3a', '#f2f6ff'][th.id], sd = e.seed, st = e.state, stun = e.stun > .15, dd = e.dead ? clamp(e.t / .5, 0, 1) : 0;
+  const gl = stun ? [70, 236, 214] : st === 'wind' ? [255, 90, 50] : enemySprites(th.id).p.gl, pul = .7 + .3 * Math.sin(t * 4 + sd) + (st === 'wind' ? .6 : 0), ez = k => k * k * (3 - 2 * k);
+  if (e._lx === undefined) { e._lx = e.x; e._ph = sd; } const mv = (e.x - e._lx) * e.face; if (Math.abs(mv) < 40) e._ph += mv / 110; if (e._ft !== t) { e._ft = t; e._lx = e.x; } const ph = e._ph * TAU, wk = st === 'walk' && !stun ? 1 : 0;
+  let aF = .12 + .2 * Math.sin(ph) * wk, aB = .1 - .2 * Math.sin(ph) * wk, lean = .05 + .03 * Math.sin(t * 1.6 + sd), drop = 0;
+  if (st === 'wind') { const k = ez(clamp(e.t / .6, 0, 1)); aF = lerp(aF, -2.75, k); aB = lerp(aB, -2.5, k); lean = lerp(lean, -.2, k) + Math.sin(e.t * 30) * .012 * k; }
+  else if (st === 'swing') { const k = 1 - Math.pow(1 - clamp(e.t / .12, 0, 1), 2.4); aF = lerp(-2.75, -.95, k); aB = lerp(-2.5, -.8, k); lean = lerp(-.2, .42, k); drop = 16 * k; }
+  else if (st === 'rec') { const k = ez(clamp((e.t - .35) / .7, 0, 1)); aF = lerp(-.95, .12, k); aB = lerp(-.8, .1, k); lean = lerp(.42, .05, k); drop = 16 * (1 - k); }
+  if (stun) { lean = -.22; aF = .5; aB = .45; }
+  ctx.save(); ctx.translate(e.x, e.y); const rise = clamp(e.spawnT / .6, 0, 1); if (rise > 0) { ctx.beginPath(); ctx.rect(-220, -420, 440, 424); ctx.clip(); ctx.translate(Math.sin(t * 40) * 2 * rise, rise * 230); }
+  ctx.scale(e.face, 1); if (dd) { ctx.globalAlpha *= clamp(1.6 - dd * 1.6, 0, 1); ctx.translate(0, dd * 50); }
+  const rock = (p, dk) => { let cx = 0, cy = 0; for (const q of p) { cx += q[0]; cy += q[1]; } cx /= p.length; cy /= p.length; ctx.fillStyle = C[1]; ctx.beginPath(); for (const q of p) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill();
+    for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], mx = (a[0] + b[0]) / 2 - cx, my = (a[1] + b[1]) / 2 - cy, l = Math.hypot(mx, my) || 1, k = (-mx * .55 - my * .83) / l - (dk || 0); ctx.fillStyle = k > 0 ? `rgba(255,250,235,${.2 * k})` : `rgba(8,6,14,${-.42 * k})`; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(cx, cy); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(10,8,14,.55)'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath(); for (const q of p) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); };
+  const arm = (sx, sy, a, dk) => { ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); rock([[-17, -6], [15, -10], [20, 46], [-13, 52]], dk); rock([[-27, 46], [8, 38], [30, 52], [33, 86], [10, 112], [-22, 104], [-32, 74]], dk);
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${gl},${.55 * pul})`; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-14, 66); ctx.lineTo(-2, 74); ctx.lineTo(-8, 88); ctx.lineTo(8, 96); ctx.stroke(); ctx.restore(); };
+  const leg = (x, o) => { const s = Math.sin(ph + o) * wk, lift = Math.max(0, Math.cos(ph + o)) * 10 * wk, fx = x + s * 18; rock([[fx - 21, -66 + drop * .4], [fx + 17, -70 + drop * .4], [fx + 24, -30 - lift], [fx + 28, -lift], [fx - 24, -lift], [fx - 26, -34 - lift]], o ? .25 : 0); };
+  leg(-24, Math.PI); ctx.save(); ctx.translate(0, -64 + drop); ctx.rotate(lean);
+  arm(-30, -92, aB, .3);
+  ctx.restore(); leg(22, 0); ctx.save(); ctx.translate(0, -64 + drop + Math.sin(ph * 2) * 2 * wk); ctx.rotate(lean);
+  // torso: un peñasco con grieta luminosa
+  rock([[-54, -92], [-36, -122], [4, -130], [44, -116], [62, -84], [56, -36], [26, -2], [-28, 0], [-58, -40]]);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; eGlow(ctx, gl, 10, -58, 44, .35 * pul); ctx.strokeStyle = `rgba(${gl},${Math.min(1, .8 * pul)})`; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-8, -98); ctx.lineTo(8, -78); ctx.lineTo(-2, -62); ctx.lineTo(16, -44); ctx.lineTo(8, -24); ctx.moveTo(8, -78); ctx.lineTo(26, -72); ctx.moveTo(-2, -62); ctx.lineTo(-20, -54); ctx.stroke(); ctx.restore();
+  // cabeza hundida entre los hombros
+  rock([[24, -128], [40, -148], [62, -142], [70, -122], [58, -104], [34, -106]]);
+  for (const x of [50, 61]) { eGlow(ctx, gl, x, -126, 9, Math.min(1.2, pul)); ctx.fillStyle = `rgb(${gl})`; ctx.fillRect(x - 3, -128, 6, 3); }
+  // musgo, brasas o nieve encima
+  ctx.fillStyle = cap; ctx.globalAlpha *= th.id === 1 ? .55 : .9; ctx.beginPath(); ctx.moveTo(-52, -94); ctx.quadraticCurveTo(-40, -130, 2, -133); ctx.quadraticCurveTo(26, -132, 40, -150); ctx.quadraticCurveTo(54, -152, 62, -143); ctx.quadraticCurveTo(46, -140, 40, -124); ctx.quadraticCurveTo(10, -120, -4, -122); ctx.quadraticCurveTo(-30, -116, -40, -98); ctx.fill(); ctx.globalAlpha /= th.id === 1 ? .55 : .9;
+  arm(34, -96, aF, 0);
+  ctx.restore();
+  if (stun && e.stun > .4) { ctx.strokeStyle = 'rgba(70,236,214,.85)'; ctx.lineWidth = 2.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(6, -60 - i * 44, 52, 9, Math.sin(t * 5 + i) * .12, 0, TAU); ctx.stroke(); } }
+  ctx.restore();
+}

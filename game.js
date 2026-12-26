@@ -41,10 +41,9 @@ const STORY = {
 };
 // d = draugr · w = fuego fatuo (dispara) · s = escudero (bloquea de frente) · b = brasa (corre y estalla)
 const WAVES = [
-  [['d'], ['d', 'd'], ['w', 'd', 'w'], ['d', 'd', 'w'], [['s', 'd'], ['d', 'd', 'w']]],
-  [['d', 's'], ['b', 'd', 'b'], ['d', 'b', 'w'], [['s', 'd', 'w'], ['b', 'b', 'd']], [['s', 'b', 'd', 'w'], ['s', 'd', 'w', 'w']]],
-  [['s', 'b', 'd', 'w'], [['w', 'w', 'b'], ['d', 'b', 'w', 'w']], [['s', 's', 'd', 'w'], ['b', 'b', 'd']], [['s', 's', 'b', 'd', 'w'], ['s', 'b', 'b', 'd', 'w', 'w']]]];
-// qué técnica debe saberse al superar cada encuentro (actos I y II), dónde va el puente (índice del encuentro que se pelea sobre él) y dónde la casa larga
+  [['d'], ['d', 'd'], ['w', 'd', 'w'], ['c', 'd', 'c'], [['s', 'd'], ['d', 'c', 'w']]],
+  [['d', 's', 'c'], ['b', 'd', 'b'], ['g', 'w'], [['v', 'd', 'd'], ['b', 'c', 'c']], [['g', 's', 'w'], ['v', 'b', 'd', 'c']]],
+  [['v', 's', 'd', 'c'], [['c', 'c', 'b'], ['g', 'b', 'w']], [['v', 'v', 'd', 's'], ['g', 'd', 'c']], [['g', 's', 'b', 'w'], ['v', 'g', 'c', 'c', 'd']]]];
 const LV_AT = [[0, 1, 2, 2, 3], [4, 4, 5, 5, 6]], BRIDGE_AT = [2, -1, 1], HALL_AT = [3, 3, 2];
 /* ---------- senda de Týr: técnicas que se aprenden avanzando ----------
    Seis técnicas, una por cada una de las seis cosas imposibles con que los enanos trenzaron la cinta Gleipnir (Edda prosaica).
@@ -216,7 +215,8 @@ function skill(i) {
 }
 const isAirb = e => !e.isBoss && (e.air || e.fall);
 function erect(e) {
-  if (e.isBoss) return { x0: e.x - 178 * e.S, x1: e.x + 178 * e.S, y0: e.y - 255 * e.S, y1: e.y }; if (e.type === 'wisp') return { x0: e.x - 30, x1: e.x + 30, y0: e.y - 30, y1: e.y + 30 };
+  if (e.isBoss) return { x0: e.x - 178 * e.S, x1: e.x + 178 * e.S, y0: e.y - 255 * e.S, y1: e.y }; if (e.type === 'wisp') return e.witch ? { x0: e.x - 30, x1: e.x + 30, y0: e.y - 96, y1: e.y + 60 } : e.crow ? { x0: e.x - 38, x1: e.x + 38, y0: e.y - 34, y1: e.y + 26 } : { x0: e.x - 30, x1: e.x + 30, y0: e.y - 30, y1: e.y + 30 };
+  if (e.golem) return { x0: e.x - 54, x1: e.x + 54, y0: e.y - 198, y1: e.y };
   if (e.down > 0 && !e.air) return { x0: e.x - 62, x1: e.x + 62, y0: e.y - 56, y1: e.y }; return { x0: e.x - 32, x1: e.x + 32, y0: e.y - 150, y1: e.y };
 }
 const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -225,6 +225,7 @@ function targets() { const l = enemies.filter(e => !e.dead && e.spawnT <= 0); if
 // reacción de un enemigo menor a un golpe: lanzado (launch), estrellado contra el suelo (slam), despedido lejos (far) o empujón ligero
 function react(e, o) {
   const f = o.dirX || P.face, st = Math.max(e.stun, o.stun || .3);
+  if (e.golem) { e.kb = f * (o.big ? 90 : 14); if (o.big && e.state !== 'swing') { e.stun = Math.max(e.stun, .6); e.state = 'walk'; e.t = 0; } return; }
   if (o.carry) {   // espiral ascendente: queda enganchado delante de ella y sube con cada impacto (lo mueve updateEnemies)
     if (!(e.carry > 0)) { e.jug = (e.jug | 0) + 1; e.rel = o.rel || 300; } e.carry = o.carry; e.stun = Math.max(st, .7); e.kb = 0; e.bnc = 0; e.slam = 0; e.hang = 0;
     if (e.type === 'wisp') e.fall = 1; else { if (e.state !== 'walk') { e.state = 'walk'; e.t = 0; } e.air = true; e.down = 0; e.apex = 0; e.vr = f * (4 + 2.5 * (o.hk | 0)); }
@@ -470,13 +471,17 @@ function explode(e) {
 }
 function spawnEnemy(k, x) {
   const hpM = G.act ? 1 + G.act * .35 : .85;
-  if (k !== 'w') enemies.push({ type: 'draugr', shield: k === 's' ? 1 : 0, bomb: k === 'b' ? 1 : 0, x, y: GY, face: x < P.x ? 1 : -1, hp: (k === 's' ? 92 : k === 'b' ? 30 : 64) * hpM, state: 'walk', t: 0, stun: 0, kb: 0, seed: Math.random() * 9, spawnT: .6, flash: 0, vy: 0, air: false, down: 0, rot: 0, vr: 0, jug: 0, hang: 0, bnc: 0, apex: 0, slam: 0, lie: 0, carry: 0 });
+  if (k === 'c') enemies.push({ type: 'wisp', crow: 1, st: 'fly', x, y: GY - 460, face: -1, hp: 30 * hpM, t: Math.random() * 6, stun: 0, kb: 0, cd: 1.2 + Math.random() * 1.6, spawnT: .3, flash: 0, side: x < P.x ? -1 : 1, vy: 0, fall: 0, bnc: 0, hang: 0, carry: 0, slam: 0, dvx: 0, dvy: 0 });
+  else if (k === 'v') enemies.push({ type: 'wisp', witch: 1, x, y: GY - 170, face: -1, hp: 58 * hpM, t: Math.random() * 6, stun: 0, kb: 0, cd: 1.8 + Math.random() * 1.2, spawnT: .3, flash: 0, side: x < P.x ? -1 : 1, vy: 0, fall: 0, bnc: 0, hang: 0, carry: 0, slam: 0, cast: 0, tpc: 1.5, blink: 0 });
+  else if (k === 'g') enemies.push({ type: 'draugr', golem: 1, x, y: GY, face: x < P.x ? 1 : -1, hp: 210 * hpM, state: 'walk', t: 0, stun: 0, kb: 0, seed: Math.random() * 9, spawnT: .6, flash: 0, vy: 0, air: false, down: 0, rot: 0, vr: 0, jug: 0, hang: 0, bnc: 0, apex: 0, slam: 0, lie: 0, carry: 0 });
+  else if (k !== 'w') enemies.push({ type: 'draugr', shield: k === 's' ? 1 : 0, bomb: k === 'b' ? 1 : 0, x, y: GY, face: x < P.x ? 1 : -1, hp: (k === 's' ? 92 : k === 'b' ? 30 : 64) * hpM, state: 'walk', t: 0, stun: 0, kb: 0, seed: Math.random() * 9, spawnT: .6, flash: 0, vy: 0, air: false, down: 0, rot: 0, vr: 0, jug: 0, hang: 0, bnc: 0, apex: 0, slam: 0, lie: 0, carry: 0 });
   else enemies.push({ type: 'wisp', x, y: GY - 420, face: -1, hp: 34 * hpM, t: Math.random() * 6, stun: 0, kb: 0, cd: 1.6 + Math.random() * 1.5, spawnT: .3, flash: 0, side: x < P.x ? -1 : 1, vy: 0, fall: 0, bnc: 0, hang: 0, carry: 0, slam: 0 });
-  leaves(x, GY, 16, 380, 1); if (k !== 'w') dust(x, GY, 6, 150, 0, 1.1);
+  leaves(x, GY, 16, 380, 1); if (k !== 'w' && k !== 'c' && k !== 'v') dust(x, GY, k === 'g' ? 14 : 6, k === 'g' ? 300 : 150, 0, 1.1);
 }
 function updateEnemies(dt) {
   for (const e of enemies) {
     e.t += dt; e.flash -= dt; if (e.dead) { if (e.air || e.fall) { const gy = e.type === 'wisp' ? GY - 26 : GY; e.vy += 2100 * dt; e.y = Math.min(gy, e.y + e.vy * dt); e.x += e.kb * dt; if (e.vr) e.rot += e.vr * dt; if (e.slam === 2 && e.y >= gy) crater(e); } continue; } if (e.spawnT > 0) { e.spawnT -= dt; continue; }
+    if (e.golem) { e.carry = 0; e.air = false; e.y = GY; } if (e.crow && e.st !== 'fly' && (e.stun > 0 || e.fall || e.carry > 0)) { e.st = 'fly'; e.cd = 1.6; } if (e.witch) { e.cast = Math.max(0, e.cast - dt); e.blink = Math.max(0, e.blink - dt); e.tpc -= dt; }
     if (e.carry > 0) {
       // enganchado por la espiral ascendente: va delante de ella y un poco más arriba, sube con ella y gira con cada impacto; al acabar la espiral queda flotando
       e.carry -= dt; const k = 1 - Math.exp(-dt * 14), gy = e.type === 'wisp' ? GY - 26 : GY; e.x += (P.x + P.face * 62 - e.x) * k; e.y = Math.min(gy, e.y + 30 * dt, e.y + Math.min(P.vy, 0) * dt * .85 + (P.y - (e.type === 'wisp' ? 104 : 30) - e.y) * k); e.vy = Math.min(P.vy, 0); e.kb = 0; if (e.vr) { e.rot += e.vr * dt; e.vr *= Math.pow(.2, dt); }
@@ -506,11 +511,31 @@ function updateEnemies(dt) {
     if (e.stun > 0) { e.stun -= dt; continue; }
     const dx = P.x - e.x, ad = Math.abs(dx);
     if (e.type === 'draugr') {
-      if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > (e.bomb ? 118 : 96)) e.x += e.face * (88 + G.act * 14) * (e.bomb ? 2.1 : e.shield ? .78 : 1) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; if (e.bomb) sfx.warn(1); } }
+      if (e.golem) {
+        // gólem: lento; alza los puños (aviso rojo) y los descarga: golpea delante y manda dos ondas por el suelo que hay que saltar
+        if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > 150) e.x += e.face * (52 + G.act * 8) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; sfx.warn(1); } }
+        else if (e.state === 'wind') { if (e.t > 1 - .1 * G.act) { e.state = 'swing'; e.t = 0; const sx = e.x + e.face * 96; sfx.thud(); G.shake = Math.max(G.shake, 13); dust(sx - 20, GY, 8, 420, -1, 1.5); dust(sx + 20, GY, 8, 420, 1, 1.5); pit(sx, 50); addFx({ type: 'ring', x: sx, y: GY - 4, r0: 14, r1: 150, col: '255,220,170', dur: .3, lw: 8, flat: .28 });
+          if (Math.abs(P.x - sx) < 94 && P.y > GY - 120) hurtPlayer(20 + G.act * 6, e.x, { src: e }); for (const s of [-1, 1]) projs.push({ type: 'quake', x: sx + s * 50, y: GY - 12, vx: s * 430, vy: 0, life: .8, dmg: 12 + G.act * 4 }); } }
+        else if (e.state === 'swing') { if (e.t > .3) { e.state = 'rec'; e.t = 0; } }
+        else if (e.t > 1.1) { e.state = 'walk'; e.t = 0; }
+      }
+      else if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > (e.bomb ? 118 : 96)) e.x += e.face * (88 + G.act * 14) * (e.bomb ? 2.1 : e.shield ? .78 : 1) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; if (e.bomb) sfx.warn(1); } }
       else if (e.bomb && e.state === 'wind') { if (e.t > .85) explode(e); }
       else if (e.state === 'wind') { if (e.t > .64 - .08 * G.act) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(11 + G.act * 6, e.x, { src: e }); } }
       else if (e.state === 'swing') { if (e.t > .18) { e.state = 'rec'; e.t = 0; } }
       else if (e.t > .75) { e.state = 'walk'; e.t = 0; }
+    } else if (e.crow) {
+      // cuervo: vuela alto, avisa con el ojo en rojo y cae en picado; si le paras el picado cae aturdido
+      if (e.st === 'dive') { e.x += e.dvx * dt; e.y = Math.min(GY - 34, e.y + e.dvy * dt);
+        if (!e.hitD && Math.abs(P.x - e.x) < 48 && Math.abs(P.y - 70 - e.y) < 74) { e.hitD = 1; const r = hurtPlayer(12 + G.act * 4, e.x - e.dvx, { src: e }); if (r === 'parry') { e.st = 'fly'; e.cd = 2.6; e.fall = 1; e.vy = -260; e.stun = 1.3; e.kb = -Math.sign(e.dvx) * 220; } }
+        if (e.t > e.dT && e.st === 'dive') { e.st = 'fly'; e.cd = 2.3 + Math.random() * 1.4 - G.act * .25; e.side = Math.sign(e.dvx) || 1; } }
+      else if (e.st === 'aim') { e.face = Math.sign(dx) || 1; e.y += Math.sin(e.t * 30) * 20 * dt; if (e.t > .55) { const a = Math.atan2(P.y - 70 - e.y, P.x - e.x), sp = 800; e.dvx = Math.cos(a) * sp; e.dvy = Math.sin(a) * sp; e.dT = Math.hypot(P.x - e.x, P.y - 70 - e.y) / sp + .2; e.st = 'dive'; e.t = 0; e.hitD = 0; e.face = Math.sign(e.dvx) || 1; sfx.dash(); } }
+      else { e.face = Math.sign(dx) || 1; const tx = P.x + e.side * 250, ty = GY - 350 + Math.sin(e.t * 2.4) * 24; e.x += (tx - e.x) * Math.min(1, dt * 1.8); e.y += (ty - e.y) * Math.min(1, dt * 2.2); e.cd -= dt; if (e.cd <= 0 && P.state !== 'dead' && ad < 560 && e.y < GY - 240) { e.st = 'aim'; e.t = 0; sfx.warn(1); } }
+    } else if (e.witch) {
+      // vǫlva: se mantiene lejos, dibuja runas bajo los pies de la heroína que estallan al poco, y se desvanece al otro lado si te acercas
+      e.face = Math.sign(dx) || 1; let tx = P.x + e.side * 400; if (G.lock) tx = clamp(tx, G.lock[0] + 70, G.lock[1] - 70); const ty = GY - 170; e.x += (tx - e.x) * Math.min(1, dt * 1.1); e.y += (ty - e.y) * Math.min(1, dt * 2.4);
+      e.cd -= dt; if (e.cd <= 0 && P.state !== 'dead') { e.cd = 3.5 - G.act * .3 + Math.random(); e.cast = .9; sfx.warn(0); const rx = P.x + clamp(P.vx, -400, 400) * .3; for (const o of G.act > 1 ? [0, -170, 170] : G.act ? [0, P.face * 170] : [0]) projs.push({ type: 'rune', x: rx + o, y: GY - 3, vx: 0, vy: 0, life: 1.05, max: 1.05, dmg: 16 + G.act * 4 }); }
+      if (ad < 170 && e.tpc <= 0 && !(e.cast > 0)) { e.tpc = 3.2; glows(e.x, e.y - 20, 14, '214,140,255', 200, .8); e.side = -e.side; let nx = P.x + e.side * 430; if (G.lock) nx = clamp(nx, G.lock[0] + 70, G.lock[1] - 70); if (Math.abs(nx - P.x) < 200) { e.side = -e.side; nx = P.x + e.side * 430; if (G.lock) nx = clamp(nx, G.lock[0] + 70, G.lock[1] - 70); } e.x = nx; e.blink = .3; sfx.shard(); }
     } else {
       e.face = Math.sign(dx) || 1; if (ad < 120) e.side = Math.sign(e.x - P.x) || 1;
       const tx = P.x + e.side * 290, ty = GY - 190 + Math.sin(e.t * 2.2) * 26; e.x += (tx - e.x) * Math.min(1, dt * 1.6); e.y += (ty - e.y) * Math.min(1, dt * 2.4);
@@ -532,7 +557,8 @@ function drawSmall(x, e) {
     if (Math.random() < .3 + w) parts.push({ type: 'glow', x: e.x + (Math.random() - .5) * 40, y: e.y - 60 - Math.random() * 60, vx: 0, vy: -90, life: .5, max: .5, col: '255,160,60', g: 0, s: 2 + Math.random() * 3 }); }
 }
 function drawSmall0(x, e) {
-  if (e.type !== 'draugr') return drawWisp(x, e, TH, G.t);
+  if (e.type !== 'draugr') return (e.crow ? drawCrow : e.witch ? drawWitch : drawWisp)(x, e, TH, G.t);
+  if (e.golem) return drawGolem(x, e, TH, G.t);
   if (!e.rot && !e.lie) return drawDraugr(x, e, TH, G.t);
   const py = 78 - 60 * e.lie; x.save(); x.translate(e.x, e.y - py); x.rotate(e.rot); x.translate(-e.x, -(e.y - 78)); drawDraugr(x, e, TH, G.t); x.restore();
 }
@@ -541,6 +567,8 @@ function updateProjs(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.type === 'moon') { for (const e of targets()) if (!p.hit.has(e) && overlap({ x0: p.x - 50, x1: p.x + 50, y0: p.y - 90, y1: p.y + 90 }, erect(e))) { p.hit.add(e); strike(e, p.dmg, { big: 1, post: 16, fury: 0, noBack: 1, hx: p.x, hy: p.y, far: 300, dirX: Math.sign(p.vx) }); } if (Math.random() < .8) parts.push({ type: 'glow', x: p.x, y: p.y + (Math.random() - .5) * 90, vx: 0, vy: -20, life: .4, max: .4, col: '190,225,255', g: 0, s: 4 + Math.random() * 5 }); }
     else if (p.type === 'shock') { for (const e of targets()) if (!p.hit.has(e) && overlap({ x0: p.x - 46, x1: p.x + 46, y0: GY - 100, y1: GY + 6 }, erect(e))) { p.hit.add(e); strike(e, p.dmg, { big: 1, post: 8, fury: 0, noBack: 1, hx: e.x, hy: GY - 50, far: 280, dirX: Math.sign(p.vx), hs: .05, sh: 6 }); } if (Math.random() < .9) leaves(p.x, GY, 2, 300, 1); if (Math.random() < .5) dust(p.x - Math.sign(p.vx) * 24, GY, 1, 140, -Math.sign(p.vx), 1.3); if (G.lock && (p.x < G.lock[0] || p.x > G.lock[1])) p.life = 0; }
+    else if (p.type === 'rune') { if (p.life <= 0 && !p.done) { p.done = 1; sfx.fire(); G.shake = Math.max(G.shake, 7); addFx({ type: 'flare', x: p.x, y: GY - 110, col: '214,140,255', dur: .34, s: 250 }); addFx({ type: 'ring', x: p.x, y: GY - 4, r0: 20, r1: 120, col: '230,180,255', dur: .28, lw: 7, flat: .28 }); for (let i = 0; i < 16; i++) parts.push({ type: 'glow', x: p.x + (Math.random() - .5) * 110, y: GY - Math.random() * 60, vx: 0, vy: -420 - Math.random() * 520, life: .45, max: .45, col: '214,140,255', g: 0, s: 4 + Math.random() * 5 }); if (Math.abs(P.x - p.x) < 72 && P.y > GY - 230) hurtPlayer(p.dmg, p.x, {}); } }
+    else if (p.type === 'quake') { if (Math.abs(p.x - P.x) < 34 && P.y > GY - 46 && hurtPlayer(p.dmg, p.x - p.vx, {})) p.life = 0; if (Math.random() < .6) dust(p.x, GY, 1, 150, -Math.sign(p.vx), 1.2); if (G.lock && (p.x < G.lock[0] || p.x > G.lock[1])) p.life = 0; }
     else if (p.ref) { for (const e of targets()) if (overlap({ x0: p.x - 16, x1: p.x + 16, y0: p.y - 16, y1: p.y + 16 }, erect(e))) { strike(e, 40, { noBack: 1, hx: p.x, hy: p.y, fury: 6 }); p.life = 0; break; } }
     else if (Math.abs(p.x - P.x) < 26 && p.y > P.y - 118 && p.y < P.y + 4) { const r = hurtPlayer(p.dmg, p.x - p.vx, {}); if (r === 'parry') { p.ref = true; p.vx = -p.vx * 2; p.vy = -p.vy * 2; p.life = 2; } else if (r) p.life = 0; }
     if (p.y > GY + 10) { p.life = 0; sparks(p.x, GY, 5, '#bff', 300); }
@@ -975,6 +1003,10 @@ function drawFx() {
   drawParts();
   for (const p of projs) {
     if (p.type === 'moon') { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(Math.sign(p.vx), 1); ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = '#bfe0ff'; ctx.shadowBlur = 26; ctx.fillStyle = 'rgba(210,235,255,.95)'; ctx.beginPath(); ctx.arc(0, 0, 92, -1.2, 1.2); ctx.arc(-46, 0, 100, .85, -.85, true); ctx.fill(); ctx.restore(); }
+    else if (p.type === 'rune') { const k = clamp(1 - p.life / p.max, 0, 1), r = 70; ctx.save(); ctx.translate(p.x, GY - 2); ctx.globalCompositeOperation = 'lighter'; const cg = ctx.createLinearGradient(0, -260, 0, 0); cg.addColorStop(0, 'rgba(214,140,255,0)'); cg.addColorStop(1, `rgba(214,140,255,${.08 + .3 * k * k})`); ctx.fillStyle = cg; ctx.fillRect(-r * (.25 + .75 * k), -260, r * 2 * (.25 + .75 * k), 260);
+      ctx.scale(1, .26); ctx.strokeStyle = `rgba(230,180,255,${.45 + .55 * k})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * .72, 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(214,140,255,${.12 + .3 * k})`; ctx.beginPath(); ctx.arc(0, 0, r * k, 0, TAU); ctx.fill();
+      ctx.rotate(G.t * 1.6); ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { ctx.rotate(TAU / 6); ctx.beginPath(); ctx.moveTo(r * .76, -8); ctx.lineTo(r * .96, 0); ctx.lineTo(r * .76, 8); ctx.moveTo(r * .2, 0); ctx.lineTo(r * .6, 0); ctx.stroke(); } ctx.restore(); }
+    else if (p.type === 'quake') { const sg = Math.sign(p.vx), a = clamp(p.life / .2, 0, 1); ctx.save(); ctx.globalAlpha = a; for (let i = 0; i < 4; i++) { const x = p.x - sg * i * 22, h = (40 - i * 8) * (.8 + .2 * Math.sin(G.t * 40 + i)); ctx.fillStyle = i ? '#4a443c' : '#857b6b'; ctx.beginPath(); ctx.moveTo(x - 13, GY + 4); ctx.lineTo(x + sg * 8, GY - h); ctx.lineTo(x + 13, GY + 4); ctx.fill(); } ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 * a; ctx.drawImage(softSprite('255,200,140'), p.x - 50, GY - 44, 100, 60); ctx.restore(); }
     else if (p.type === 'shock') { const sg = Math.sign(p.vx), a = clamp(p.life / .2, 0, 1); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,226,150,${.8 * a})`; ctx.beginPath(); ctx.moveTo(p.x - sg * 90, GY + 8); ctx.quadraticCurveTo(p.x - sg * 10, GY - 10, p.x + sg * 26, GY - 84); ctx.quadraticCurveTo(p.x + sg * 10, GY - 12, p.x + sg * 40, GY + 8); ctx.fill(); ctx.fillStyle = `rgba(255,255,255,${.6 * a})`; ctx.beginPath(); ctx.moveTo(p.x - sg * 40, GY + 8); ctx.quadraticCurveTo(p.x, GY - 8, p.x + sg * 24, GY - 66); ctx.quadraticCurveTo(p.x + sg * 12, GY - 10, p.x + sg * 30, GY + 8); ctx.fill(); ctx.globalAlpha = .5 * a; ctx.drawImage(softSprite('255,200,110'), p.x - 110, GY - 16, 220, 44); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     else { ctx.globalCompositeOperation = 'lighter'; const c = p.ref ? '255,236,170' : TH.id === 1 ? '255,150,70' : TH.id === 2 ? '170,150,255' : '110,240,215'; const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 26); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, `rgba(${c},.8)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
   }
@@ -1086,8 +1118,8 @@ function renderWorld(showActors) {
   if (showActors) {
     const sl = [];
     for (const e of enemies) { if (e.x < cam - 400 || e.x > cam + W + 400) continue;
-      if (e.type === 'draugr') { const hk = clamp(1 - (GY - e.y) / 420, .35, 1); sl.push({ fn: x => drawSmall(x, e), alt: GY - e.y, x: e.x, r: 130, h: 190, key: e, every: e.air ? 2 : 4, ph: sl.length % 4 }); if (e.spawnT <= 0) shadow(e.x, e.y, 34 * hk, (e.dead ? clamp(.5 - e.t, 0, .5) : .5) * hk); }
-      else { const k = clamp(1 - (GY - e.y) / 520, .25, 1) * (e.dead ? clamp(1 - e.t / .4, 0, 1) : 1), c = TH.id === 1 ? '255,150,70' : TH.id === 2 ? '150,130,255' : '110,240,215'; shadow(e.x, GY, 20, .22 * k); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .34 * k; ctx.drawImage(softSprite(c), e.x - 120, GY - 12, 240, 44); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } }
+      if (e.type === 'draugr') { const hk = clamp(1 - (GY - e.y) / 420, .35, 1) * (e.golem ? 1.7 : 1); sl.push({ fn: x => drawSmall(x, e), alt: GY - e.y, x: e.x, r: e.golem ? 190 : 130, h: e.golem ? 250 : 190, key: e, every: e.air ? 2 : 4, ph: sl.length % 4 }); if (e.spawnT <= 0) shadow(e.x, e.y, 34 * hk, (e.dead ? clamp(.5 - e.t, 0, .5) : .5) * hk); }
+      else { const k = clamp(1 - (GY - e.y) / 520, .25, 1) * (e.dead ? clamp(1 - e.t / .4, 0, 1) : 1), c = TH.id === 1 ? '255,150,70' : TH.id === 2 ? '150,130,255' : '110,240,215'; shadow(e.x, GY, 20, .22 * k); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (e.crow ? 0 : .34) * k; ctx.drawImage(softSprite(e.witch ? '214,140,255' : c), e.x - 120, GY - 12, 240, 44); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } }
     if (boss) { const S = boss.S, k = clamp(1 - (GY - boss.y) / 420, 0, 1), fa = boss.st === 'dead' ? clamp(1 - (boss.t - 1.6) / 1.8, 0, 1) : 1; sl.push({ fn: x => drawWolf(x, boss, G.t), alt: GY - boss.y, al: fa, x: boss.x, r: 470 * S, h: 420 * S, key: boss, every: 4 });
       shadow(boss.x - boss.face * 14 * S, GY, 190 * S * (.6 + .4 * k), (.2 + .16 * k) * fa); if (k > .05) { shadow(boss.x - boss.face * 128 * S, GY, 62 * S, .42 * k * fa); shadow(boss.x + boss.face * 100 * S, GY, 62 * S, .42 * k * fa); } }
     if (P.po) sl.push({ fn: x => drawHero(x, P, P.po), alt: GY - P.y, x: P.x, r: 250, h: 210, key: P, every: 3, ph: 1 });

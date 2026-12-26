@@ -764,7 +764,7 @@ function drawHero(ctx, p, po) {
   const local = () => { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(f * HSC * (2 - sq), HSC * sq); if (yb !== 1) { ctx.translate(hip[0], 0); ctx.scale(yb, 1); ctx.translate(-hip[0], 0); } ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = A0; };
   /* espadón: en las manos (delante de todo) o colgado a la espalda (detrás del cuerpo); el cambio es una interpolación corta entre los dos sitios */
   const g = sst(0, 1, wm), act = p.state === 'atk' || gold, gc = po.gc || 0;
-  const lz = sst(.12, .88, po.lz || 0);
+  const lz = (po.lz || 0) > .5 ? 1 : 0;   // capa del espadón sin fundido: o va por detrás del cuerpo o por delante, nunca las dos a medias
   const sword = al => {
     const S = gold ? HS.swordG : HS.sword; if (!S) return;
     ctx.save(); ctx.globalAlpha = A0 * al;
@@ -786,7 +786,11 @@ function drawHero(ctx, p, po) {
   const foreA = (A, D) => { limb(HS['fore' + D], A.jx, A.jy, A.wx, A.wy, ARM2); part(HS['couter' + D], A.jx, A.jy, A.cr, D ? .82 : .95, D ? .82 : .95); };
   const open = (po.op || 0) > .5 && R.two < .5 && wm < .5;
   const handA = (A, D) => D && open ? part(HS.palmD, A.gx, A.gy, A.hr - 1.15) : part(HS['hand' + D], A.gx, A.gy, A.hr, A.hm, 1);
-  const legD = (Lg, D) => { limb(HS['thigh' + D], Lg.hx, Lg.hy, Lg.kx, Lg.ky, LEG1); part(HS['foot' + D], Lg.ax, Lg.ay, Lg.fr); limb(HS['shin' + D], Lg.kx, Lg.ky, Lg.ax, Lg.ay, LEG2); };
+  /* rodilla: una rodillera redonda de cuero tapa el corte entre el muslo y la bota, así la pierna se dobla sin que asome el extremo del muslo */
+  const knee = (Lg, D) => { const a = Math.atan2(Lg.ay - Lg.ky, Lg.ax - Lg.kx), b = Math.atan2(Lg.ky - Lg.hy, Lg.kx - Lg.hx), m = (a + b) / 2 + (Math.abs(a - b) > Math.PI ? Math.PI : 0), ox = Math.cos(m - Math.PI / 2) * 1.1, oy = Math.sin(m - Math.PI / 2) * 1.1; ctx.save(); ctx.translate(Lg.kx + ox, Lg.ky + oy); ctx.rotate(m - Math.PI / 2); ctx.scale(.74, .8);
+    ctx.fillStyle = D ? '#221a1c' : '#2a1f1c'; ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 7.4, 0, 0, TAU); ctx.fill(); const g = ctx.createRadialGradient(1.6, -1.5, .5, 0, 0, 6.6); g.addColorStop(0, D ? '#5a4a4a' : '#7a5d4a'); g.addColorStop(.6, D ? '#3c3034' : '#4e3a30'); g.addColorStop(1, D ? '#2a2226' : '#33261f'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 5.7, 6.6, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = D ? 'rgba(150,130,110,.5)' : 'rgba(214,180,120,.75)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(.6, 0, 3.4, 4.2, 0, -1.9, 1.9); ctx.stroke(); ctx.restore(); };
+  const legD = (Lg, D) => { limb(HS['thigh' + D], Lg.hx, Lg.hy, Lg.kx, Lg.ky, LEG1); part(HS['foot' + D], Lg.ax, Lg.ay, Lg.fr); limb(HS['shin' + D], Lg.kx, Lg.ky, Lg.ax, Lg.ay, LEG2); knee(Lg, D); };
   /* brazo lejano completo detrás del torso (con su seax); cuando agarra el espadón, antebrazo y mano se repiten por delante con un fundido */
   const fa = sst(.2, .8, R.two) * (1 - g);
   upper(aF, 'D'); foreA(aF, 'D'); seax(gold ? HS.seaxGD : HS.seaxD, aF.gx, aF.gy, po.kB, po.eb, po.ksB); handA(aF, 'D'); part(HS.pauldD, aF.px, aF.py, aF.pr, .76, .76);
@@ -810,11 +814,11 @@ function drawHero(ctx, p, po) {
   ctx.save(); ctx.translate(sh[0] + lg.x * .28, sh[1] + lg.y * .3); ctx.rotate(R.a1 + clamp(lg.a * .55 - lg.x * .025, -.3, .3)); ctx.scale(1 - lg.y * .012, 1 + lg.y * .02); ctx.translate(0, 31); blit(ctx, HS.mantle); ctx.restore();
   if (fa > 0) { ctx.globalAlpha = A0 * fa; foreA(aF, 'D'); ctx.globalAlpha = A0; }
   if (R.hi > 0) { upper(aN, ''); foreA(aN, ''); }
+  /* espadón en las manos: en los golpes a tierra no se dibuja por debajo del suelo (queda clavado) */
+  if (g < .5 && lz > 0) sword(lz);
   ctx.save(); ctx.translate(head[0], head[1]); ctx.rotate(R.hr); ctx.scale(HEAD_SC, HEAD_SC);
   ctx.save(); ctx.translate(-10.5, 9); ctx.rotate(clamp(-lg.kx * .09 + lg.ky * .03, -.7, .7) + .15 - (R.hr - rot)); blit(ctx, HS.lock); ctx.restore();
   blit(ctx, (p.time % 3.6 < .11 || p.state === 'hurt' || p.state === 'dead') ? HS.headB : HS.head); ctx.restore();
-  /* espadón en las manos: en los golpes a tierra no se dibuja por debajo del suelo (queda clavado) */
-  if (g < .5 && lz > 0) sword(lz);
   /* manos por delante del mango; brazo cercano por delante de todo, con su seax */
   if (fa > 0) { ctx.globalAlpha = A0 * fa; handA(aF, 'D'); ctx.globalAlpha = A0; }
   if (R.hi < 1) { ctx.globalAlpha = A0 * (1 - R.hi); upper(aN, ''); foreA(aN, ''); ctx.globalAlpha = A0; }

@@ -301,7 +301,16 @@ function hornShape(x, ox, oy, sc, rot, c0, c1, edge) {
   x.strokeStyle = 'rgba(0,0,10,.4)'; x.lineWidth = 1.6; for (let q = 0; q < 5; q++) { x.beginPath(); x.moveTo(27 - q * 9, -20 - q * 20); x.lineTo(0 - q * 12, -12 - q * 22); x.stroke(); }
   x.restore();
 }
-function tooth(x, px, py, a, l, w) { spike(x, px, py, a, l + 1.5, w + 2.4, 'rgba(40,10,16,.9)'); spike(x, px, py, a, l, w, '#fff6e2'); spike(x, px - w * .12, py, a, l * .8, w * .4, '#d9c8ae'); }
+// colmillo curvo de marfil, con contorno, volumen y encía (antes era un triángulo plano)
+function tooth(x, px, py, a, l, w) {
+  x.save(); x.translate(px, py); x.rotate(a); x.lineJoin = 'round';
+  const p = () => { x.beginPath(); x.moveTo(-1.5, -w * .5); x.quadraticCurveTo(l * .6, -w * .46, l, w * .14); x.quadraticCurveTo(l * .5, w * .52, -1.5, w * .5); x.closePath(); };
+  p(); x.strokeStyle = 'rgba(40,10,16,.9)'; x.lineWidth = 2.2; x.stroke();
+  const g = x.createLinearGradient(0, -w * .5, 0, w * .5); g.addColorStop(0, '#fffdf4'); g.addColorStop(.55, '#f4e8d2'); g.addColorStop(1, '#bfa988'); x.fillStyle = g; p(); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = Math.max(.8, w * .1); x.lineCap = 'round'; x.beginPath(); x.moveTo(1.5, -w * .26); x.quadraticCurveTo(l * .5, -w * .26, l * .82, w * .04); x.stroke();
+  x.fillStyle = 'rgba(122,28,48,.6)'; x.beginPath(); x.ellipse(-.5, 0, 2.4, w * .52, 0, 0, TAU); x.fill();
+  x.restore();
+}
 function ear(x, bx, by, tx, ty, w, c0, c1, c2, r) {
   const dx = tx - bx, dy = ty - by, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, nx = -uy * w, ny = ux * w, an = Math.atan2(dy, dx);
   x.fillStyle = c0; x.beginPath(); x.moveTo(bx - nx, by - ny); x.quadraticCurveTo(bx - nx * 1.3 + dx * .55, by - ny * 1.3 + dy * .55, tx, ty); x.quadraticCurveTo(bx + nx * 1.1 + dx * .5, by + ny * 1.1 + dy * .5, bx + nx, by + ny); x.fill();
@@ -332,13 +341,15 @@ function headSprites(kind) {
     after: (x, r) => {
       x.save(); x.globalCompositeOperation = 'source-atop';
       const g = x.createLinearGradient(0, -66, 0, 56); g.addColorStop(0, rgba(mr[4], .22)); g.addColorStop(.4, rgba(mr[4], 0)); g.addColorStop(.72, 'rgba(8,4,20,0)'); g.addColorStop(1, 'rgba(8,4,20,.34)'); x.fillStyle = g; x.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+      // pelo fino del hocico y la cara: trazos delgados que suavizan los mechones gruesos
+      x.lineCap = 'round'; for (let i = 0; i < 1500; i++) { const px = 14 + r() * 150, py = -64 + r() * 92; if (px > 72 && py > -5) continue; if (Math.hypot(px - 93, py + 43) < 15) continue; const fa = flow(px, py) + (r() - .5) * .45, l = 4 + r() * 8 + clamp((120 - px) / 100, 0, 1) * 6; x.strokeStyle = rgba(top(px, py) ? br[2 + (r() * 3 | 0)] : mr[1 + (r() * 4 | 0)], .55); x.lineWidth = .8 + r() * .8; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(fa) * l, py + Math.sin(fa) * l); x.stroke(); }
       x.strokeStyle = 'rgba(20,6,14,.75)'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(165, -6); x.quadraticCurveTo(152, 6, 132, 8.5); x.quadraticCurveTo(100, 11, 78, 21); x.stroke();
       x.restore();
       ear(x, 12, -54, -32, -116, 15, br[1], mixc(mr[2], br[3], .5), mr[3], r);
       hornShape(x, 60, -61, 1, 0, d.horn[0], mixc(d.horn[0], d.horn[1], .6), d.horn[1]);
       if (kind === 2) hornShape(x, 40, -58, .7, -.3, d.horn[0], mixc(d.horn[0], d.horn[1], .6), d.horn[1]);
       for (let i = 0; i < 10; i++) spike(x, 52 + (i % 4) * 5, -60 + (i % 2) * 5, -2.35 - i * .06, 15 + (i % 3) * 5, 7, i % 2 ? br[3] : br[2]);
-      poly(x, [156, -36, 166, -35, 173, -25, 172, -14, 164, -8, 156, -13, 153, -25], '#15101a'); x.fillStyle = 'rgba(255,255,255,.32)'; x.beginPath(); x.ellipse(165, -30, 4.5, 2, .5, 0, TAU); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.ellipse(167, -17, 2.6, 1.8, -.5, 0, TAU); x.fill();
+      { const g = x.createRadialGradient(165, -29, 1, 164, -22, 17); g.addColorStop(0, '#3a3140'); g.addColorStop(.5, '#17111c'); g.addColorStop(1, '#07050a'); x.fillStyle = g; x.beginPath(); x.moveTo(153, -31); x.bezierCurveTo(158, -39, 171, -37, 174, -27); x.bezierCurveTo(176, -17, 170, -8, 163, -6.5); x.bezierCurveTo(156, -9, 150, -19, 153, -31); x.fill(); } x.fillStyle = 'rgba(255,255,255,.32)'; x.beginPath(); x.ellipse(165, -30, 4.5, 2, .5, 0, TAU); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.ellipse(167, -17, 2.6, 1.8, -.5, 0, TAU); x.fill();
       x.fillStyle = '#0d0912'; x.beginPath(); x.moveTo(74, -49); x.quadraticCurveTo(96, -60, 112, -35); x.quadraticCurveTo(92, -32, 74, -49); x.fill();
       for (let i = 0; i < 13; i++) spike(x, 66 + i * 3.6, -62 + i * 2, .58 + (i % 2) * .1, 14 + (i % 3) * 3, 7.5, i % 3 ? br[0] : br[1]);
       for (let i = 0; i < 6; i++) spike(x, 80 - i * 4, -38 + i * 2, 2.8, 12 + i * 3, 4.5, br[0]);
@@ -394,7 +405,7 @@ function bodySprites(kind) {
 const _HS = {};
 // sprites del lobo a la resolución que pide la pantalla (píxeles reales por unidad × escala del lobo, con algo de margen para giros);
 // se pintan una vez por lobo y se repintan solo si la pantalla pasa a necesitar bastante más (p. ej. al girar el teléfono)
-function wolfRes(kind) { return clamp(Math.ceil(RSM * WOLVES[kind].S * 1.1 * 4) / 4, 1.5, 3); }
+function wolfRes(kind) { return clamp(Math.ceil(RSM * WOLVES[kind].S * 1.25 * 4) / 4, 2.5, 3.5); }
 function wolfHS(kind) {
   let h = _HS[kind]; const want = wolfRes(kind);
   if (!h || h.q < want - .3) { if (h) { const fr = v => { if (v && typeof v === 'object') { if (v.c) freeC(v.c); else for (const k in v) fr(v[k]); } }; fr(h); }
@@ -461,9 +472,16 @@ function drawWolf(ctx, b, t) {
   }
   ctx.save(); ctx.translate(72, 22); ctx.rotate(jr); blit(ctx, HSp.jaw); ctx.restore();
   blit(ctx, HSp.head);
-  const fl = b.eyeFlash || 0; ctx.shadowColor = b.eyeCol || d.eye; ctx.shadowBlur = 12 + fl * 30; ctx.fillStyle = fl > 0 ? (b.eyeCol || d.eye) : d.eye;
-  ctx.beginPath(); ctx.moveTo(79, -48); ctx.quadraticCurveTo(96, -55 - fl * 3, 108, -37); ctx.quadraticCurveTo(92, -37, 79, -48); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.fillStyle = '#120c14'; ctx.beginPath(); ctx.ellipse(96, -44, 2, 4.2, -.5, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(99, -47, 1.3, 0, TAU); ctx.fill();
+  // ojo vectorial (siempre nítido): cuenca, iris con degradado, pupila rasgada, párpado, ceja y brillos
+  const fl = b.eyeFlash || 0, ec = fl > 0 ? (b.eyeCol || d.eye) : d.eye, dk = '#0b0710';
+  ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(73, -50); ctx.bezierCurveTo(85, -63, 104, -53, 113, -34); ctx.bezierCurveTo(98, -32, 83, -38, 73, -50); ctx.fill();
+  ctx.save(); ctx.shadowColor = ec; ctx.shadowBlur = 10 + fl * 30; const eg = ctx.createRadialGradient(95, -46, 1, 95, -45, 15); eg.addColorStop(0, fl > 0 ? ec : mixc(ec, '#ffffff', .55)); eg.addColorStop(.45, ec); eg.addColorStop(1, fl > 0 ? ec : mixc(ec, '#3a1200', .6)); ctx.fillStyle = eg;
+  ctx.beginPath(); ctx.moveTo(80, -48); ctx.quadraticCurveTo(95, -57.5 - fl * 3, 108, -37.5); ctx.quadraticCurveTo(93, -37.5, 80, -48); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#07040a'; ctx.beginPath(); ctx.ellipse(95.5, -45.2, 1.9, 5, -.48, 0, TAU); ctx.fill();
+  ctx.strokeStyle = dk; ctx.lineCap = 'round'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(75, -50); ctx.quadraticCurveTo(95, -61.5, 111, -35.5); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(11,7,16,.7)'; ctx.beginPath(); ctx.moveTo(108, -37); ctx.quadraticCurveTo(117, -32, 123, -23); ctx.stroke();
+  ctx.fillStyle = d.br[0]; ctx.beginPath(); ctx.moveTo(68, -57); ctx.quadraticCurveTo(92, -70, 116, -43); ctx.quadraticCurveTo(93, -61, 68, -57); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(99.5, -49, 1.7, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(90.5, -42.5, .9, 0, TAU); ctx.fill();
   ctx.restore(); ctx.restore();
 }
 

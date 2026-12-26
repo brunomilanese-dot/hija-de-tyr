@@ -54,7 +54,7 @@ function hcel(x, d, base, layers, inner) {
   if (layers) for (const [dx, dy, col] of layers) { x.save(); x.translate(dx, dy); x.fillStyle = col; x.fill(p); x.restore(); }
   if (inner) inner(p); x.restore(); return p;
 }
-const SKIN = {}, SKIN_O = {"head": [-27, -27], "headB": [-27, -27], "chest": [-20, -46], "pelvis": [-16, -22], "tasset": [-9, -5], "arm": [-8, -7], "armD": [-8, -7], "fore": [-8, -6.5], "foreD": [-8, -6.5], "hand": [-8, -9], "handD": [-8, -9], "thigh": [-9.5, -8], "thighD": [-9.5, -8], "shin": [-9, -9], "shinD": [-9, -9], "foot": [-9, -8], "footD": [-9, -8], "sword": [-39, -25.5], "swordG": [-39, -25.5]};
+const SKIN = {}, SKIN_O = {"head": [-27, -27], "headB": [-27, -27], "chest": [-20, -46], "pelvis": [-16, -22], "tasset": [-9, -5], "arm": [-8, -7], "armD": [-8, -7], "fore": [-8, -6.5], "foreD": [-8, -6.5], "hand": [-8, -9], "handD": [-8, -9], "thigh": [-9.5, -8], "thighD": [-9.5, -8], "shin": [-9, -9], "shinD": [-9, -9], "foot": [-9, -8], "footD": [-9, -8], "sword": [-39, -25.5], "swordG": [-39, -25.5], "pauld": [-11.5, -11], "pauldD": [-11.5, -11]};
 for (const k in SKIN_O) { const im = new Image(); im.onload = () => { _HERO = null; }; im.src = 'skin/' + k + '.png'; SKIN[k] = { im, o: SKIN_O[k] }; }
 function heroSprites() {
   const tier = heroTier();

@@ -22,7 +22,7 @@ function chaikin(pts, it) { for (let n = 0; n < it; n++) { if (pts.length < 3) b
 
 /* ---------- armas: escala, silueta del espadón y contacto con el suelo ---------- */
 /* tinta y paleta de las piezas que pinta el rig (capa, bufanda, trenza, faldones, fajín): mismas que hero_sprites.js */
-const INK = 'rgba(24,14,38,.8)', R_GOLD = '#d0ab62', R_GOLDD = '#a68040', R_TEAL = ['#2f7c7e', '#5fb3aa', '#a6d6cb'], R_IND = ['#3b4682', '#272e5e', '#1a1f47'];
+const INK = 'rgba(24,14,38,.8)', R_GOLD = '#d0ab62', R_GOLDD = '#a68040', R_TEAL = ['#22345e', '#3f5e9a', '#7f9fd0'], R_IND = ['#3b4682', '#272e5e', '#1a1f47'];
 const SWA_L = 8 * TAU, SS = 1.3, SW_LEN = 98 * SS, SW_FAR = 17 * SS, KS = 1.15, SX_LEN = 36 * KS, SB = .74, SBW = .3;
 const edS = e => (e < 0 ? -1 : 1) * Math.max(Math.abs(e), .24);          /* giro de la hoja sobre su eje: ±1 de plano, pasa de canto (fina) entre medias */
 /* contorno del espadón en unidades del sprite (puntos del filo y del lomo), medido una vez sobre el propio sprite para que la hoja apoye exacta en el suelo */
@@ -621,18 +621,18 @@ function drawBraid(ctx, ch, n) {
   const P = chaikin(pts.slice(0, n - 2), 2), m = P.length, acc = [0]; for (let i = 1; i < m; i++) acc.push(acc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   const len = acc[m - 1], at = d => { let i = 1; while (i < m - 1 && acc[i] < d) i++; const k = clamp((d - acc[i - 1]) / (acc[i] - acc[i - 1] || 1), 0, 1), a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), (b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   /* mechón final */
-  drawTail(ctx, [P[m - 1], pts[n - 2], pts[n - 1]], 6, 2, ['#9c95c6', '#eeebfa'], .6, 0);
+  drawTail(ctx, [P[m - 1], pts[n - 2], pts[n - 1]], 6, 2, ['#8f8d98', '#f1efec'], .6, 0);
   const st = 4.7, cnt = Math.max(2, Math.floor(len / st)), lobe = (q, j, k) => {
     const sd = j % 2 ? 1 : -1, w = lerp(8.6, 6.6, k), cx = q[0] - q[3] * sd * w * .17, cy = q[1] + q[2] * sd * w * .17, a = Math.atan2(q[3], q[2]) + sd * .62;
-    ctx.fillStyle = '#4c4672'; ctx.beginPath(); ctx.ellipse(cx - .2, cy + .25, st * .98 + .6, w * .34 + .6, a, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#a8a1d0'; ctx.beginPath(); ctx.ellipse(cx, cy, st * .98, w * .34, a, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#eeebfa'; ctx.beginPath(); ctx.ellipse(cx + .55, cy - .8, st * .86, w * .27, a, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#54525e'; ctx.beginPath(); ctx.ellipse(cx - .2, cy + .25, st * .98 + .6, w * .34 + .6, a, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#b9b6bf'; ctx.beginPath(); ctx.ellipse(cx, cy, st * .98, w * .34, a, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f3f1ee'; ctx.beginPath(); ctx.ellipse(cx + .55, cy - .8, st * .86, w * .27, a, 0, TAU); ctx.fill();
   };
   for (let j = cnt; j >= 0; j--) lobe(at(Math.min(len, j * st)), j, j / cnt);
   /* broche */
   const q = at(len - .5), nx = -q[3], ny = q[2];
-  ctx.lineCap = 'round'; ctx.strokeStyle = '#4a3418'; ctx.lineWidth = 4.8; ctx.beginPath(); ctx.moveTo(q[0] - nx * 3.3, q[1] - ny * 3.3); ctx.lineTo(q[0] + nx * 3.3, q[1] + ny * 3.3); ctx.stroke();
-  ctx.strokeStyle = R_GOLDD; ctx.lineWidth = 3.6; ctx.stroke(); ctx.strokeStyle = R_GOLD; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(q[0] - nx * 3.3 + .5, q[1] - ny * 3.3 - .7); ctx.lineTo(q[0] + nx * 3.3 + .5, q[1] + ny * 3.3 - .7); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#141c36'; ctx.lineWidth = 4.8; ctx.beginPath(); ctx.moveTo(q[0] - nx * 3.3, q[1] - ny * 3.3); ctx.lineTo(q[0] + nx * 3.3, q[1] + ny * 3.3); ctx.stroke();
+  ctx.strokeStyle = '#2c4478'; ctx.lineWidth = 3.6; ctx.stroke(); ctx.strokeStyle = '#5f82c0'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(q[0] - nx * 3.3 + .5, q[1] - ny * 3.3 - .7); ctx.lineTo(q[0] + nx * 3.3 + .5, q[1] + ny * 3.3 - .7); ctx.stroke();
 }
 function seg(ctx, pts, w, col, out) {
   for (let k = 0; k < 2; k++) { ctx.strokeStyle = k ? col : out; ctx.lineWidth = k ? w : w + 3; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); }
@@ -646,10 +646,10 @@ function drawCape(ctx, ch, f) {
   const hem = [[lerp(l[0], mx, .5) + ex, lerp(l[1], my, .5) + ey], [mx, my], [lerp(r[0], mx, .5) + ex, lerp(r[1], my, .5) + ey]];
   const path = () => { ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]); for (let i = 1; i < n; i++) ctx.lineTo(L[i][0], L[i][1]); for (const h of hem) ctx.lineTo(h[0], h[1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]); ctx.closePath(); };
   ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.save(); ctx.translate(-.5, .7); path(); ctx.stroke(); ctx.restore(); path(); ctx.stroke();
-  const gr = ctx.createLinearGradient(P[0][0], P[0][1], e[0], e[1]); gr.addColorStop(0, '#46528f'); gr.addColorStop(.45, R_IND[0]); gr.addColorStop(1, R_IND[1]); ctx.fillStyle = gr; ctx.fill();
+  const gr = ctx.createLinearGradient(P[0][0], P[0][1], e[0], e[1]); gr.addColorStop(0, '#3a4f7c'); gr.addColorStop(.4, '#22325a'); gr.addColorStop(1, '#131c36'); ctx.fillStyle = gr; ctx.fill();
   ctx.save(); ctx.clip();
-  for (let k = 0; k < 3; k++) { const t = .25 + k * .25; ctx.strokeStyle = k % 2 ? 'rgba(128,140,205,.26)' : 'rgba(16,16,52,.34)'; ctx.lineWidth = k % 2 ? 2.2 : 3.4; ctx.beginPath(); for (let i = 0; i < n; i++) { const px = lerp(L[i][0], R[i][0], t), py = lerp(L[i][1], R[i][1], t); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); }
-  ctx.strokeStyle = 'rgba(20,18,54,.5)'; ctx.lineWidth = 6.4; ctx.beginPath(); ctx.moveTo(l[0], l[1]); for (const h of hem) ctx.lineTo(h[0], h[1]); ctx.lineTo(r[0], r[1]); ctx.stroke(); ctx.strokeStyle = R_GOLD; ctx.lineWidth = 2.2; ctx.stroke();
+  for (let k = 0; k < 5; k++) { const t = .14 + k * .18; ctx.strokeStyle = k % 2 ? 'rgba(120,150,205,.2)' : 'rgba(6,8,26,.42)'; ctx.lineWidth = k % 2 ? 1.8 : 3.6; ctx.beginPath(); for (let i = 0; i < n; i++) { const px = lerp(L[i][0], R[i][0], t), py = lerp(L[i][1], R[i][1], t); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(8,10,30,.55)'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.moveTo(l[0], l[1]); for (const h of hem) ctx.lineTo(h[0], h[1]); ctx.lineTo(r[0], r[1]); ctx.stroke(); ctx.strokeStyle = '#b89650'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.restore();
 }
 
@@ -787,7 +787,7 @@ function drawHero(ctx, p, po) {
   /* pelvis, faldones (resorte), pecho, manto (resorte) */
   part(HS.pelvis, hip[0], hip[1], R.a0);
   { const ca = Math.cos(R.a0), sa = Math.sin(R.a0), kx = hip[0] - 5.4 * ca + 2.6 * sa, ky = hip[1] - 5.4 * sa - 2.6 * ca, wx = f * HSC * (2 - sq), wy = HSC * sq, S = sashStep(p, p.x + wx * (hip[0] + (kx - hip[0]) * yb), p.y + wy * ky), L = c => c.map(q => [hip[0] + ((q.x - p.x) / wx - hip[0]) / yb, (q.y - p.y) / wy]);
-    drawTail(ctx, L(S.b), 2.6, 2, [R_TEAL[0], '#3d8f8c'], .4, 0); drawTail(ctx, L(S.a), 3.2, 2.6, R_TEAL, .42, 1); }
+    drawTail(ctx, L(S.b), 2.6, 2, [R_TEAL[0], '#35508a'], .4, 0); drawTail(ctx, L(S.a), 3.2, 2.6, R_TEAL, .42, 1); }
   const tj = clamp(-lg.hx * .075, -.5, .5), tb = clamp(lg.hy * .05, -.25, .3), ta = angN(R.a0 - rot) * .5 + rot, kr = Math.cos(rot), ks = Math.sin(rot);
   part(HS.tasset, lN.hx + 1.4 * kr + ks, lN.hy + 1.4 * ks - kr, ta + .1 - sw * .035 - Math.atan2((lN.kx - lN.hx) * kr + (lN.ky - lN.hy) * ks, 26) * .7 + tj - tb);
   part(HS.tasset, lF.hx - .8 * kr + ks, lF.hy - .8 * ks - kr, ta + .22 - sw * .05 + tj * 1.2 + tb, .86, .9);

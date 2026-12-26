@@ -220,3 +220,20 @@ function drawGolem(ctx, e, th, t) {
   if (stun && e.stun > .4) { ctx.strokeStyle = 'rgba(70,236,214,.85)'; ctx.lineWidth = 2.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(6, -60 - i * 44, 52, 9, Math.sin(t * 5 + i) * .12, 0, TAU); ctx.stroke(); } }
   ctx.restore();
 }
+
+/* piedra rúnica (misión "destruye las piedras"): no se mueve ni ataca; mientras quede alguna en pie siguen llegando enemigos */
+function drawTotem(ctx, e, th, t) {
+  const C = [['#8d8472', '#5a5246', '#2f2a24'], ['#74524a', '#432e29', '#1f1311'], ['#9db0cf', '#5c6d92', '#28324e']][th.id] || ['#8d8472', '#5a5246', '#2f2a24'], gl = enemySprites(th.id).p.gl, dmg = 1 - clamp(e.hp / (e.max || 1), 0, 1), dd = e.dead ? clamp(e.t / .5, 0, 1) : 0, pul = .65 + .35 * Math.sin(t * 3 + e.seed), sh = e.flash > 0 ? Math.sin(t * 90) * 2.5 : 0;
+  ctx.save(); ctx.translate(e.x + sh, e.y); const rise = clamp(e.spawnT / .6, 0, 1); if (rise > 0 || dd) { ctx.beginPath(); ctx.rect(-120, -260, 240, 264); ctx.clip(); ctx.translate(0, rise * 180 + dd * 170); } if (dd) ctx.globalAlpha *= 1 - dd * .6;
+  eGlow(ctx, gl, 0, -80, 110, .22 * pul);
+  const P = [[-30, 4], [-36, -60], [-26, -128], [-6, -158], [16, -150], [32, -104], [36, -40], [30, 4]];
+  const g = ctx.createLinearGradient(-36, 0, 36, 0); g.addColorStop(0, C[0]); g.addColorStop(.45, C[1]); g.addColorStop(1, C[2]); ctx.fillStyle = g; ctx.beginPath(); for (const q of P) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(10,8,14,.6)'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,250,235,.12)'; ctx.beginPath(); ctx.moveTo(-36, -60); ctx.lineTo(-26, -128); ctx.lineTo(-6, -158); ctx.lineTo(-10, -100); ctx.lineTo(-22, -40); ctx.fill();
+  ctx.fillStyle = ['#6f8a3a', '#ff8a3a', '#f2f6ff'][th.id]; ctx.globalAlpha *= .8; ctx.beginPath(); ctx.moveTo(-27, -124); ctx.quadraticCurveTo(-8, -166, 17, -152); ctx.quadraticCurveTo(26, -138, 30, -116); ctx.quadraticCurveTo(10, -140, -8, -140); ctx.quadraticCurveTo(-18, -134, -27, -124); ctx.fill(); ctx.globalAlpha /= .8;
+  // runas talladas que laten; se apagan a medida que la piedra se agrieta
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${gl},${(1 - dmg * .6) * pul})`; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.shadowColor = `rgb(${gl})`; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.moveTo(-2, -132); ctx.lineTo(-2, -104); ctx.moveTo(-2, -132); ctx.lineTo(10, -122); ctx.lineTo(-2, -114); ctx.moveTo(-10, -90); ctx.lineTo(8, -70); ctx.moveTo(8, -90); ctx.lineTo(-10, -70); ctx.moveTo(0, -56); ctx.lineTo(0, -26); ctx.moveTo(-10, -46); ctx.lineTo(0, -56); ctx.lineTo(10, -46); ctx.stroke(); ctx.restore();
+  // grietas según el daño
+  if (dmg > .15) { ctx.strokeStyle = 'rgba(8,6,12,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-22, -120); ctx.lineTo(-8, -96); ctx.lineTo(-16, -78); if (dmg > .45) { ctx.lineTo(-2, -60); ctx.lineTo(-12, -36); ctx.moveTo(26, -90); ctx.lineTo(12, -72); ctx.lineTo(20, -50); } if (dmg > .75) { ctx.lineTo(6, -30); ctx.lineTo(14, -6); ctx.moveTo(-8, -96); ctx.lineTo(14, -110); } ctx.stroke(); }
+  ctx.restore();
+}

@@ -52,32 +52,42 @@ function noise(t, dur, vol, o) {
 }
 function taiko(t, vol, hi) { tone('sine', hi ? 150 : 105, t, .32, vol, { glide: hi ? 70 : 42 }); noise(t, .06, vol * .5, { f: 900, dest: AU.mus, q: .6 }); }
 /* ---- música grabada: banda sonora de 0 A.D. (c) Wildfire Games, CC BY-SA 3.0; ver music/CREDITS.txt ---- */
-const MUS = { buf: {}, load: {}, bad: {}, cur: null, inst: [], nextAt: 0, pos: {}, started: false };
-const MTRK = { honor: [.95, 2.5], celtic: [.8, 3], gaul: [.8, 3], calm: [.9, 3], taiko1: [.85, 1.2], taiko2: [.9, 1.5] };
+const MUS = { buf: {}, load: {}, bad: {}, pos: {}, base: { cur: null, inst: [], nextAt: 0, started: false, g: null, lv: 1 }, perc: { cur: null, inst: [], nextAt: 0, started: false, g: null, lv: 1 } };
+const MTRK = { honor: [.95, 2.5], celtic: [.8, 3], gaul: [.8, 3], calm: [.9, 3], taiko1: [.8, 1.2], taiko2: [.9, 1.5] };
 const MEXP = ['celtic', 'gaul', 'calm'];
-function musTrack() { const m = AU.want; if (m === 'off') return null; if (m === 'story') return 'honor'; if (m === 'explore') return MEXP[AU.act] || 'celtic'; return m === 'combat' ? 'taiko1' : 'taiko2'; }
 function musLoad(id) {
   if (MUS.buf[id] || MUS.load[id] || MUS.bad[id] >= 2) return; MUS.load[id] = 1;
   fetch('music/' + id + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, no) => AU.ctx.decodeAudioData(a, ok, no))).then(b => { MUS.buf[id] = b; MUS.load[id] = 0; }).catch(() => { MUS.load[id] = 0; MUS.bad[id] = (MUS.bad[id] || 0) + 1; });
 }
-function musStart(id, when, offset, fadeIn) {
+/* dos capas que suenan a la vez: la melodía del acto (base) y los tambores (perc). Al entrar en combate la melodía NO se corta: baja un poco y los tambores
+   entran por encima con un fundido lento; al terminar, los tambores se apagan despacio y la melodía vuelve a subir. Nada cambia de golpe. */
+function musGain(ch) { if (!ch.g) { ch.g = AU.ctx.createGain(); ch.g.gain.value = ch.lv; ch.f = AU.ctx.createBiquadFilter(); ch.f.type = 'lowpass'; ch.f.frequency.value = 18000; ch.f.Q.value = .5; ch.g.connect(ch.f); ch.f.connect(AU.mus); } return ch.g; }
+function musStart(ch, id, when, offset, fadeIn) {
   const c = AU.ctx, b = MUS.buf[id], s = c.createBufferSource(), g = c.createGain(), v = MTRK[id][0], X = MTRK[id][1], end = when + (b.duration - offset);
-  s.buffer = b; s.connect(g); g.connect(AU.mus); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(v, when + fadeIn); g.gain.setValueAtTime(v, Math.max(when + fadeIn, end - X)); g.gain.linearRampToValueAtTime(0, end); s.start(when, offset);
-  MUS.inst.push({ s, g, when, offset, end }); MUS.nextAt = end - X;
+  s.buffer = b; s.connect(g); g.connect(musGain(ch)); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(v * .35, when + fadeIn * .5); g.gain.linearRampToValueAtTime(v, when + fadeIn); g.gain.setValueAtTime(v, Math.max(when + fadeIn, end - X)); g.gain.linearRampToValueAtTime(0, end); s.start(when, offset);
+  ch.inst.push({ s, g, when, offset, end }); ch.nextAt = end - X;
 }
-function musStop(fade) {
-  const c = AU.ctx, t = c.currentTime, last = MUS.inst[MUS.inst.length - 1]; if (last && MUS.cur) MUS.pos[MUS.cur] = Math.max(0, last.offset + (t - last.when));
-  for (const i of MUS.inst) { try { const v = i.g.gain.value; i.g.gain.cancelScheduledValues(t); i.g.gain.setValueAtTime(v, t); i.g.gain.linearRampToValueAtTime(0, t + fade); i.s.stop(t + fade + .05); } catch (e) { } } MUS.inst = [];
+function musStop(ch, fade) {
+  const c = AU.ctx, t = c.currentTime, last = ch.inst[ch.inst.length - 1]; if (last && ch.cur) MUS.pos[ch.cur] = Math.max(0, last.offset + (t - last.when));
+  for (const i of ch.inst) { try { const v = i.g.gain.value; i.g.gain.cancelScheduledValues(t); i.g.gain.setValueAtTime(v, t); i.g.gain.setTargetAtTime(0, t, fade / 3.5); i.s.stop(t + fade + .1); } catch (e) { } } ch.inst = [];
+}
+function musCh(ch, want, fadeOut, fadeIn, resume) {
+  const t = AU.ctx.currentTime;
+  if (want !== ch.cur) { if (ch.cur) musStop(ch, fadeOut); ch.cur = want; ch.started = false; }
+  if (!want || !MUS.buf[want]) { if (want) musLoad(want); return; }
+  if (!ch.started) { ch.started = true; let off = resume ? (MUS.pos[want] || 0) : 0; if (off > MUS.buf[want].duration - 10) off = 0; musStart(ch, want, t + .05, off, fadeIn); }
+  else if (t > ch.nextAt - .25) { ch.inst = ch.inst.filter(i => i.end > t); musStart(ch, want, Math.max(t + .02, ch.nextAt), 0, MTRK[want][1]); }
 }
 function musTick() {
-  const c = AU.ctx, want = musTrack(), t = c.currentTime, exp = MEXP[AU.act] || 'celtic';
-  if (want !== MUS.cur) { if (MUS.cur) musStop(want === null ? 1.6 : .7); MUS.cur = want; MUS.started = false; const keep = [want, exp, want === exp ? 'taiko1' : null]; for (const k in MUS.buf) if (!keep.includes(k)) delete MUS.buf[k]; }
-  if (!want) { AU.synth = false; return; }
-  if (want === 'honor') musLoad(exp); else if (want === exp) musLoad('taiko1');
-  if (!MUS.buf[want]) { if (MUS.bad[want] >= 2) AU.synth = true; else { AU.synth = false; musLoad(want); } return; }
-  AU.synth = false;
-  if (!MUS.started) { MUS.started = true; const tk = want.startsWith('taiko'); let off = tk ? 0 : (MUS.pos[want] || 0); if (off > MUS.buf[want].duration - 10) off = 0; musStart(want, t + .05, off, tk ? .25 : 1.2); }
-  else if (t > MUS.nextAt - .25) { MUS.inst = MUS.inst.filter(i => i.end > t); musStart(want, Math.max(t + .02, MUS.nextAt), 0, MTRK[want][1]); }
+  const c = AU.ctx, m = AU.want, t = c.currentTime, exp = MEXP[AU.act] || 'celtic';
+  const base = m === 'off' ? null : m === 'story' ? 'honor' : exp, perc = m === 'combat' ? 'taiko1' : m === 'boss' ? 'taiko2' : null;
+  const keep = [base, perc, exp, m === 'boss' ? null : 'taiko1']; for (const k in MUS.buf) if (!keep.includes(k) && k !== MUS.base.cur && k !== MUS.perc.cur) delete MUS.buf[k];
+  if (m !== 'off') { musLoad(exp); if (m !== 'boss') musLoad('taiko1'); }
+  // la melodía cede sitio a los tambores sin desaparecer
+  const lv = perc === 'taiko2' ? .42 : perc ? .6 : 1; if (lv !== MUS.base.lv) { MUS.base.lv = lv; musGain(MUS.base).gain.setTargetAtTime(lv, t, lv < 1 ? .5 : 1.1); MUS.base.f.frequency.setTargetAtTime(lv < 1 ? 2400 : 18000, t, lv < 1 ? .4 : 1.3); }
+  musCh(MUS.base, base, base === null ? 1.8 : 2.2, 2, true);
+  musCh(MUS.perc, perc, 3.2, perc === 'taiko2' ? .8 : 1.8, false);
+  AU.synth = !!base && !MUS.buf[base] && MUS.bad[base] >= 2;
 }
 function auTick() {
   const c = AU.ctx; if (!c || c.state !== 'running') return; musTick();
@@ -145,3 +155,28 @@ const sfx = {
   ui() { if (!this.ok()) return; tone('triangle', 880, AU.ctx.currentTime, .12, .12, { dest: AU.sfx, send: 1 }); },
   win() { if (!this.ok()) return; const t = AU.ctx.currentTime; [0, 2, 4, 7, 9].forEach((d, i) => tone('triangle', deg(d, 1), t + i * .13, 1.2, .16, { dest: AU.sfx, send: 1 })); }
 };
+
+/* ---------- efectos rehechos con recetas de síntesis por capas (aire + cuerpo + metal), pedidas a Gemini: sin pitidos de onda cuadrada ---------- */
+function envSet(g, t, env) { g.setValueAtTime(0, t); env.forEach(([tt, v], i) => { if (i === 0) g.linearRampToValueAtTime(v, t + tt); else g.exponentialRampToValueAtTime(Math.max(v, .0001), t + tt); }); }
+function sweep(p, t, pts) { p.setValueAtTime(pts[0][1], t + pts[0][0]); for (let i = 1; i < pts.length; i++) p.exponentialRampToValueAtTime(pts[i][1], t + pts[i][0]); }
+function nz(t, pts, q, env, o) { o = o || {}; const c = AU.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), end = env[env.length - 1][0]; s.buffer = AU.noise; s.loop = true; f.type = o.type || 'bandpass'; f.Q.value = q; sweep(f.frequency, t, pts); envSet(g.gain, t, env); s.connect(f); f.connect(g); g.connect(o.dest || AU.sfx); if (o.send) g.connect(AU.send); s.start(t, Math.random() * .5); s.stop(t + end + .05); }
+function os(type, t, pts, env, o) { o = o || {}; const c = AU.ctx, osc = c.createOscillator(), g = c.createGain(), end = env[env.length - 1][0]; osc.type = type; sweep(osc.frequency, t, pts); if (o.det) osc.detune.value = o.det;
+  if (o.fm) { const m = c.createOscillator(), mg = c.createGain(); m.frequency.value = o.fm[0]; sweep(mg.gain, t, o.fm[1]); m.connect(mg); mg.connect(osc.frequency); m.start(t); m.stop(t + end + .05); }
+  envSet(g.gain, t, env); let out = g; for (const [ty, fr, q] of o.fx || []) { const f = c.createBiquadFilter(); f.type = ty; if (Array.isArray(fr)) sweep(f.frequency, t, fr); else f.frequency.value = fr; f.Q.value = q || .7; out.connect(f); out = f; }
+  osc.connect(g); out.connect(o.dest || AU.sfx); if (o.send) out.connect(AU.send); osc.start(t); osc.stop(t + end + .05); }
+// la música se aparta un instante para dejar oír un golpe grande o el aullido
+function duck(depth, hold) { const g = AU.mus.gain, t = AU.ctx.currentTime; try { g.cancelScheduledValues(t); g.setTargetAtTime(.5 * depth, t, .02); g.setTargetAtTime(.5, t + (hold || .08), .22); } catch (e) { } }
+Object.assign(sfx, {
+  light(i) { if (!this.ok()) return; const t = AU.ctx.currentTime, k = [1, 1.14, .93, 1.22][(i | 0) % 4]; nz(t, [[0, 700 * k], [.06, 2600 * k], [.15, 900 * k]], 3.5, [[.04, .6], [.15, .001]]); os('triangle', t, [[0, 1400 * k], [.05, 2100 * k], [.12, 1100 * k]], [[.03, .08], [.12, .001]], { fx: [['bandpass', 1800 * k, 6]] }); },
+  heavy(n) { if (!this.ok()) return; const t = AU.ctx.currentTime, b = n === 7 ? 1.3 : n === 6 ? .85 : 1; nz(t, [[0, 180 * b], [.16, 680 * b], [.4, 140 * b]], 2.2, [[.14, .8], [.4, .001]]); os('sine', t, [[0, 130 * b], [.35, 55 * b]], [[.08, .4], [.38, .001]]); for (const f of [310, 465]) os('sawtooth', t, [[0, f * b]], [[.12, .07], [.38, .001]], { fx: [['bandpass', 950 * b, 8]] }); },
+  cut(i) { if (!this.ok()) return; const t = AU.ctx.currentTime, k = [1, 1.07, .95, 1.12][(i | 0) % 4]; nz(t, [[0, 2400 * k]], 1.8, [[.002, .75], [.045, .001]]); for (const f of [980, 1510, 2340]) os('triangle', t, [[0, f * k]], [[.001, .11], [.14, .001]], { fx: [['highpass', 700]] }); for (const d of [.012, .026]) noise(t + d, .015, .4, { type: 'highpass', f: 1800 }); os('sine', t, [[0, 220], [.06, 95]], [[.002, .45], [.07, .001]]); },
+  smash(h) { if (!this.ok()) return; const t = AU.ctx.currentTime, b = h ? .85 : 1; os('sine', t, [[0, 190 * b], [.09, 42 * b]], [[.002, .9], [.28, .001]]); for (const f of [420, 655, 1080, 1790]) os('sawtooth', t, [[0, f * b]], [[.002, .1], [.38, .001]], { fx: [['bandpass', [[0, 1200], [.3, 500]], 3]] }); noise(t, .22, .8, { type: 'lowpass', f: 6500, f2: 450, q: 2.5 }); noise(t, .45, .4, { type: 'lowpass', f: 220, q: .7 }); duck(.6); },
+  // fuego fatuo: núcleo FM que cae de tono con una llamarada
+  orb() { if (!this.ok()) return; const t = AU.ctx.currentTime; nz(t, [[0, 350], [.09, 2200]], 9, [[.08, .3], [.12, .001]]); os('sine', t + .06, [[0, 880], [.37, 240]], [[.012, .32], [.37, .001]], { fm: [310, [[0, 450], [.37, 40]]], send: 1 }); nz(t + .06, [[0, 1100], [.34, 300]], 2.5, [[.01, .4], [.34, .001]]); },
+  // cuervo: graznido áspero con dos formantes, y el silbido del picado
+  caw() { if (!this.ok()) return; const t = AU.ctx.currentTime; for (const [f0, f1, v] of [[1150, 900, .5], [2300, 1750, .32]]) os('sawtooth', t, [[0, 390], [.05, 430], [.3, 270]], [[.02, v], [.18, v * .7], [.32, .001]], { fm: [38, [[0, 35], [.3, 35]]], fx: [['bandpass', [[0, f0], [.3, f1]], 5.5]] }); nz(t, [[0, 2000]], 2, [[.02, .14], [.3, .001]]); },
+  dive() { if (!this.ok()) return; const t = AU.ctx.currentTime; nz(t, [[0, 2800], [.45, 450]], 4, [[.2, .55], [.45, .001]]); for (let i = 0; i < 3; i++) noise(t + i * .09, .04, .3, { type: 'lowpass', f: 500 }); },
+  // aullido del lobo gigante: sube, se sostiene con vibrato y cae; voz grave con una octava por debajo y aliento
+  howl(low) { if (!this.ok()) return; const t = AU.ctx.currentTime, b = low ? .78 : 1, P = [[0, 135 * b], [.45, 295 * b], [1.75, 275 * b], [2.5, 155 * b]], E = v => [[.35, v], [1.6, v * .92], [2.5, .001]], vib = [4.8, [[0, .01], [.5, .5], [1.2, 9 * b], [2.4, 4 * b]]], F = [['lowpass', [[0, 650], [.5, 1150], [2.5, 520]], 2.5], ['peaking', 320, 1]];
+    os('sawtooth', t, P, E(.3), { fm: vib, fx: F, send: 1 }); os('sawtooth', t, P.map(q => [q[0], q[1] * 1.006]), E(.2), { fm: vib, fx: F, det: 9 }); os('triangle', t, P.map(q => [q[0], q[1] / 2]), E(.4), { fm: [4.8, [[0, .01], [1.2, 4.5 * b], [2.4, 2 * b]]], fx: [['lowpass', 700, 1]] }); nz(t, [[0, 550]], 3, [[.35, .12], [1.6, .1], [2.5, .001]], { send: 1 }); duck(.45, 1.9); }
+});

@@ -721,7 +721,9 @@ function heroRig(p, po) {
     const Wx = G[0] + qx * HAND_W, Wy = G[1] + qy * HAND_W, hr = Math.atan2(qy, qx) + Math.PI / 2, hm = on > .5 && Math.cos(hr) * dx + Math.sin(hr) * dy < 0 ? -1 : 1;
     let sx = S[0], sy = S[1]; const ex = Wx - sx, ey = Wy - sy, d = Math.hypot(ex, ey) || 1, L = (ARM1 + ARM2) * .975;
     if (d > L) { const m = Math.min(d - L, 3.2); sx += ex / d * m; sy += ey / d * m; }
-    const k = armIK(sx, sy, Wx, Wy, sw, (-ux * .8 - fx * .6) * ARM1 * .85, (-uy * .8 - fy * .6) * ARM1 * .85), mx = (sx + Wx) / 2, my = (sy + Wy) / 2, cx = k.jx - mx - Math.sin(k.a) * .02, cy = k.jy - my + Math.cos(k.a) * .02;
+    /* codo natural: cuando la mano queda por debajo y por detrás del hombro, el codo cuelga hacia abajo en vez de asomar por encima de la espalda */
+    const hdx = (Wx - sx) / d, hdy = (Wy - sy) / d, sw2 = sw * lerp(1, clamp(hdx / .3, -1, 1), sst(-.2, .5, hdy));
+    const k = armIK(sx, sy, Wx, Wy, sw2, (-ux * .8 - fx * .6) * ARM1 * .85, (-uy * .8 - fy * .6) * ARM1 * .85), mx = (sx + Wx) / 2, my = (sy + Wy) / 2, cx = k.jx - mx - Math.sin(k.a) * .02, cy = k.jy - my + Math.cos(k.a) * .02;
     const ua = Math.atan2(k.jy - sy, k.jx - sx) - Math.PI / 2, rel = ua - a1, lift = Math.max(0, -Math.cos(rel)), up = 1.4 + lift * 1.8 - clamp(lg.y * .45, -1.4, 2);
     return { sx, sy, jx: k.jx, jy: k.jy, wx: Wx, wy: Wy, gx: G[0], gy: G[1], cr: Math.atan2(cy, cx) - Math.PI / 2, hr, hm,
       px: sx + ux * up + fx * pk * .6, py: sy + uy * up + fy * pk * .6, pr: a1 + .5 * Math.sin(rel) + clamp(lg.a * .9 - lg.x * .05, -.4, .4) };

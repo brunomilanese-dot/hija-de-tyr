@@ -25,11 +25,11 @@ const THEMES = [
     lit: ['#3a1216', '#6e1c18', '#a8321a', '#d9541c', '#f58a26', '#ffc457'],
     grass: ['#7a2418', '#d9541c', '#ffab40'], fg: '#12060a', ray: [255, 150, 90], mote: [255, 170, 90], canopy: .3, trees: .7, sun: 1, stones: 1 },
   { id: 2, title: 'LYNGVI', sub: 'El Risco del Lobo Atado',
-    sky: ['#1a1448', '#5a2a9a', '#c05ac8', '#ffc7a0'], haze: '#d9a0f0', far: ['#4a2f8a', '#6a3fa8'],
-    bark: ['#1a1830', '#3a3760', '#c9b8ff'],
-    leaf: ['#221a4a', '#3a2a7a', '#5a3fa8', '#8a5fd0', '#b88af0', '#e0c0ff'],
-    lit: ['#2a2c3e', '#3d4058', '#565a78', '#7a7fa0', '#a0a6c8', '#d0d4ee'],
-    grass: ['#c9982a', '#f2c84a', '#fff0a0'], fg: '#0c0a1c', ray: [220, 190, 255], mote: [160, 220, 255], canopy: 0, trees: 0, pillars: 1, stars: 1 }
+    sky: ['#0c1436', '#1f2f6a', '#3f5fa8', '#a8c8f0'], haze: '#a9c0e8', far: ['#2a3f70', '#3a5590'],
+    bark: ['#121a30', '#2c3a5e', '#b4ccff'],
+    leaf: ['#16204a', '#24346e', '#3a5096', '#5f7cc0', '#93aee6', '#d4e2ff'],
+    lit: ['#35415f', '#4f5f86', '#7384ad', '#9fb0d4', '#cddaf0', '#f3f7ff'],
+    grass: ['#8fa6d0', '#d2def4', '#ffffff'], fg: '#080c1c', ray: [190, 220, 255], mote: [225, 238, 255], canopy: 0, trees: 0, pillars: 1, stars: 1 }
 ];
 
 /* ---------- primitivas de pincel ---------- */

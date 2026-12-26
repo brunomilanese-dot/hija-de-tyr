@@ -517,7 +517,7 @@ function poFin(po) {
 }
 /* aterrizaje de gata: se hunde blanda sobre las rodillas, rebota un poco por encima y se asienta. t = segundos desde que tocó el suelo */
 function landK(t) { const x = t / .06; return x * Math.exp(1 - x) - .16 * sst(.17, .3, t) * (1 - sst(.3, .5, t)); }
-const TURN_T = .2;
+const TURN_T = .17;
 const BW = { idle: 13, run: 19, jump: 22, fall: 20, dash: 36, guard: 30, hurt: 44, cast: 30, dead: 24, charge: 17 };
 function heroPose(p) {
   let S; const st = p.state, lk = st === 'atk' || st === 'charge' ? 0 : seaxK(p); let bw = BW[st] || 18;
@@ -538,7 +538,7 @@ function heroPose(p) {
     S.hy += 8.5 * q; S.bd += .1 * q; S.ln += .09 * q; S.nk += .12 * q; S.sq *= 1 - .07 * Math.max(0, q); S.pl *= 1 - .6 * Math.max(0, q); S.pr *= 1 - .6 * Math.max(0, q); S.ny += 2 * q; S.by += 3 * q;
     if (g && (st === 'idle' || st === 'run')) spRest(S); }
   /* media vuelta: el cuerpo pivota sobre su eje (de perfil a perfil) en vez de invertirse en un cuadro */
-  if (p.turnT > 0 && (st === 'idle' || st === 'run') && !S.yw) { const k = clamp(p.turnT / TURN_T, 0, 1); S.yw = Math.PI * (k * k * (3 - 2 * k)); S.hy += 1.8 * Math.sin(Math.PI * k); }
+  if (p.turnT > 0 && (st === 'idle' || st === 'run')) { const k = clamp(p.turnT / TURN_T, 0, 1); S.hy += 1.6 * Math.sin(Math.PI * k); }
   const po = spPose(S); po.gy = Math.max(0, (GY - p.y) / HSC); po.t = p.time; po.tag = st === 'atk' ? 'atk' + p.atkN : st; po.stt = p.st_t; po.bw = bw; return poFin(po);
 }
 /* ---------- mezcla entre poses: inercial. La pose mostrada sigue SIEMPRE a la pose objetivo sin retraso; al cambiar de estado (o reiniciarse el mismo) la diferencia

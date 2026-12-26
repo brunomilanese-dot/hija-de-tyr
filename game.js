@@ -628,6 +628,8 @@ function startAct(i, atBoss) {
   Object.assign(P, { hp: P.max, dhp: P.max, pot: P.potMax, fury: Math.max(P.fury, 40), x: atBoss ? G.bx0 + 140 : 180, y: GY, vx: 0, vy: 0, inv: 0, face: 1, counterT: 0, combo: 0, onG: true, trail: [], trail2: [], solar: 0, chargeT: 0, buf: null, q: [], airN: 0, lastN: 0, since: 9, jumpT: 9, rsUsed: false, afUsed: false, rising: false, glide: 0, jumps: 0, landT: 0 }); pset('idle'); G.look = 90;
   G.cam = clamp(P.x - 500, 0, G.L - W); initAmb(); initChains(); G.mode = 'play'; setMusic('explore', i); G.banner = { t: 0, title: TH.title, sub: TH.sub }; G.hintT = i === 0 && !atBoss ? 20 : 0; if (P.wlNew) { P.wlNew = false; G.learn = { t: 0, w: P.wl }; } snap();
 }
+// ilustraciones de la historia (pintadas por Gemini), una por pantalla de acto
+const STIMG = {}; for (const [k, f] of [['ACTO I', 'story1.jpg']]) { const im = new Image(); im.src = f; STIMG[k] = im; }
 function showStory(lines, next, theme, head) { if (theme !== undefined) { TH = buildTheme(theme); initAmb(); } G.story = { lines, i: 0, ch: 0, next, head }; G.mode = 'story'; setMusic('story', theme); KP.ANY = undefined; }
 function bossDefeated(k) {
   if (k === 0) P.skills[1] = true; if (k === 1) P.skills[2] = true; if (k < 2 && P.wl < k + 2) { P.wl = k + 2; P.wlNew = true; } setMusic('explore', k);
@@ -1026,7 +1028,8 @@ function render() {
     if (G.rt < 1.6) { ctx.fillStyle = `rgba(6,2,4,${1 - G.rt / 1.6})`; ctx.fillRect(0, 0, W, H); } return;
   }
   if (TLC) { freeC(TLC.c); TLC = null; }
-  if (G.mode === 'story') { const s = G.story, cx = W / 2; renderWorld(false);
+  if (G.mode === 'story') { const s = G.story, cx = W / 2, im = STIMG[s.head]; renderWorld(false);
+    if (im && im.complete && im.naturalWidth) { const k = Math.max(W / im.naturalWidth, H / im.naturalHeight) * (1.04 + .03 * Math.sin(G.rt * .12)), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.drawImage(im, (W - iw) / 2, (H - ih) * .35, iw, ih); ctx.fillStyle = 'rgba(8,3,6,.18)'; ctx.fillRect(0, 0, W, H); }
     let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,3,6,.86)'); g.addColorStop(.3, 'rgba(8,3,6,.3)'); g.addColorStop(.5, 'rgba(8,3,6,.42)'); g.addColorStop(.72, 'rgba(8,3,6,.9)'); g.addColorStop(1, 'rgba(8,3,6,.97)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (s.head) { ctx.save(); try { ctx.letterSpacing = '8px'; } catch (e) { } txt(s.head, cx + 4, 96, 34, '#ffe2a8', 'center', FT, 900, 'rgba(40,12,4,.9)'); ctx.restore(); ctx.strokeStyle = 'rgba(255,222,150,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - 190, 130); ctx.lineTo(cx - 14, 130); ctx.moveTo(cx + 14, 130); ctx.lineTo(cx + 190, 130); ctx.stroke(); ctx.fillStyle = '#46ecd6'; ctx.beginPath(); ctx.moveTo(cx, 123); ctx.lineTo(cx + 7, 130); ctx.lineTo(cx, 137); ctx.lineTo(cx - 7, 130); ctx.fill(); }
     ctx.strokeStyle = 'rgba(255,222,150,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx - 470, 452); ctx.lineTo(cx + 470, 452); ctx.stroke();

@@ -464,7 +464,7 @@ function explode(e) {
   e.hp = 0; kill(e);
 }
 function spawnEnemy(k, x) {
-  const hpM = 1 + G.act * .35;
+  const hpM = G.act ? 1 + G.act * .35 : .85;
   if (k !== 'w') enemies.push({ type: 'draugr', shield: k === 's' ? 1 : 0, bomb: k === 'b' ? 1 : 0, x, y: GY, face: x < P.x ? 1 : -1, hp: (k === 's' ? 92 : k === 'b' ? 30 : 64) * hpM, state: 'walk', t: 0, stun: 0, kb: 0, seed: Math.random() * 9, spawnT: .6, flash: 0, vy: 0, air: false, down: 0, rot: 0, vr: 0, jug: 0, hang: 0, bnc: 0, apex: 0, slam: 0, lie: 0, carry: 0 });
   else enemies.push({ type: 'wisp', x, y: GY - 420, face: -1, hp: 34 * hpM, t: Math.random() * 6, stun: 0, kb: 0, cd: 1.6 + Math.random() * 1.5, spawnT: .3, flash: 0, side: x < P.x ? -1 : 1, vy: 0, fall: 0, bnc: 0, hang: 0, carry: 0, slam: 0 });
   leaves(x, GY, 16, 380, 1); if (k !== 'w') dust(x, GY, 6, 150, 0, 1.1);
@@ -503,7 +503,7 @@ function updateEnemies(dt) {
     if (e.type === 'draugr') {
       if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > (e.bomb ? 118 : 96)) e.x += e.face * (88 + G.act * 14) * (e.bomb ? 2.1 : e.shield ? .78 : 1) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; if (e.bomb) sfx.warn(1); } }
       else if (e.bomb && e.state === 'wind') { if (e.t > .85) explode(e); }
-      else if (e.state === 'wind') { if (e.t > .64 - .08 * G.act) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(15 + G.act * 4, e.x, { src: e }); } }
+      else if (e.state === 'wind') { if (e.t > .64 - .08 * G.act) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(11 + G.act * 6, e.x, { src: e }); } }
       else if (e.state === 'swing') { if (e.t > .18) { e.state = 'rec'; e.t = 0; } }
       else if (e.t > .75) { e.state = 'walk'; e.t = 0; }
     } else {

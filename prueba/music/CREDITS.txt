@@ -1,0 +1,17 @@
+Música de este juego
+====================
+Las pistas de esta carpeta son fragmentos (recortados, normalizados de volumen y convertidos a MP3) de la banda sonora del juego de código abierto 0 A.D.:
+
+  honor.mp3   <- Honor_Bound
+  celtic.mp3  <- Celtic_Pride
+  gaul.mp3    <- Cisalpine_Gaul
+  calm.mp3    <- Calm_Before_the_Storm
+  taiko1.mp3  <- Taiko_1
+  taiko2.mp3  <- Taiko_2
+
+Copyright (C) Wildfire Games - http://www.wildfiregames.com/
+Licencia: Creative Commons Attribution-Share Alike 3.0 (CC BY-SA 3.0)
+http://creativecommons.org/licenses/by-sa/3.0/
+
+Estos fragmentos modificados se distribuyen bajo la misma licencia CC BY-SA 3.0.
+Fuente: https://github.com/0ad/0ad (binaries/data/mods/public/audio/music)

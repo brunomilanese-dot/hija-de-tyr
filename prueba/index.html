@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>La Hija de Týr</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Týr prueba">
+<meta name="theme-color" content="#070305">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="claude:search" content="La Hija de Týr es un juego de acción hack and slash 2D de desplazamiento lateral, en español. Controlas a una guerrera que combate criaturas del bosque y tres lobos gigantes (Hati, Sköll y Fenrir) con ataques ligeros de hojas gemelas y pesados de espadón que se encadenan en combos, lanzamientos al aire, golpes cargados, paradas, esquivas y runas. Tiene fondos pintados de bosque otoñal, atardecer y cielo púrpura, y música generada en el navegador. También se le puede llamar juego de jefes, beat em up o aventura de mitología nórdica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#070305;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wrap{position:fixed;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;flex:none;width:100vw;height:56.25vw}
+canvas{width:100%;height:100%;display:block;background:#1c0d07}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffd890;font:600 22px Georgia,serif;letter-spacing:.2em}
+.pad{display:none;position:absolute}
+.touch[data-mode=play] .pad,.touch[data-mode=dead] .pad{display:block}
+.pad button{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2vmin;padding:0;border-radius:50%;border:1.5px solid rgba(255,216,144,.55);background:radial-gradient(circle at 35% 30%,rgba(70,40,30,.5),rgba(10,5,8,.5));color:#ffe9c0;font:700 4.4vmin Georgia,serif;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 0 0 .6vmin rgba(10,5,8,.18),inset 0 0 2vmin rgba(255,200,120,.12);backdrop-filter:blur(2px)}
+.pad button small{font:700 1.7vmin Georgia,serif;letter-spacing:.08em;opacity:.8;text-transform:uppercase}
+.pad button.on{background:radial-gradient(circle,rgba(255,206,120,.75),rgba(255,160,60,.35));transform:scale(.94)}
+.pad button.t{border-color:rgba(70,236,214,.7);color:#bffff4}
+#pl{left:0;bottom:0;width:40%;height:40%}#pr{right:0;bottom:0;width:50%;height:62%}#pt{right:0;left:0;top:0;height:0}
+#pl{margin-left:var(--pl,0px)}#pr{margin-right:var(--pr,0px)}
+#bL,#bR{width:13.5vmin;height:13.5vmin;bottom:3.5vmin}#bL{left:3.5vmin}#bR{left:19vmin}#bU{width:9vmin;height:9vmin;left:35vmin;bottom:3.5vmin;font-size:3.4vmin}
+/* pulgar derecho: todo pegado a la esquina. Abajo Pesado y Ligero; encima Salto y Esquiva; Parar arriba, contra el borde. Las runas se tocan en su propio rombo, arriba */
+#pl button,#pr button{opacity:.55;background:radial-gradient(circle at 35% 30%,rgba(70,40,30,.28),rgba(10,5,8,.3));box-shadow:none;transition:opacity .12s}#pl button.on,#pr button.on{opacity:1;background:radial-gradient(circle,rgba(255,206,120,.6),rgba(255,160,60,.25))}
+.pad button::after{content:'';position:absolute;inset:-1vmin;border-radius:50%}
+#bA{width:15vmin;height:15vmin;right:3vmin;bottom:3.5vmin;font-size:5.2vmin;border-color:#fff0c0}
+#bH{width:13vmin;height:13vmin;right:19.5vmin;bottom:2.5vmin;font-size:5vmin;border-color:#ffb864;color:#ffd9a0}
+#bX{width:11.5vmin;height:11.5vmin;right:3.2vmin;bottom:20.5vmin;font-size:3.8vmin}#bJ{width:11.5vmin;height:11.5vmin;right:17vmin;bottom:17.6vmin;font-size:3.8vmin}#bG{width:10.5vmin;height:10.5vmin;right:3.4vmin;bottom:33.8vmin;font-size:3.4vmin}
+#b1,#b2,#b3{width:11.5vmin;height:11.5vmin;margin:-5.75vmin 0 0 -5.75vmin;opacity:0}body[data-sk="1"] #b2,body[data-sk="1"] #b3,body[data-sk="2"] #b3{display:none}
+#bP,#bS{width:8.5vmin;height:8.5vmin;top:calc(2vmin + var(--pt,0px)*.5);font-size:3.2vmin;opacity:.8}#bP{left:calc(50% - 10vmin - var(--bx,0px))}#bS{left:calc(50% + .5vmin - var(--bx,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sa" style="position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
+<div id="wrap"><div id="stage">
+<canvas id="c" width="1280" height="720"></canvas>
+<div id="load">PINTANDO EL BOSQUE…</div>
+<div class="pad" id="pl"><button id="bL" data-k="L">◀&#xFE0E;</button><button id="bR" data-k="R">▶&#xFE0E;</button><button id="bU" data-k="U" class="t">↑</button></div>
+<div class="pad" id="pr">
+<button id="bG" data-k="G">◈<small>Parar</small></button><button id="bX" data-k="X">»<small>Esquiva</small></button><button id="bJ" data-k="J">▲&#xFE0E;<small>Salto</small></button><button id="bH" data-k="H">†<small>Pesado</small></button><button id="bA" data-k="A">⚔&#xFE0E;<small>Ligero</small></button>
+</div>
+<div class="pad" id="pt"><button id="b1" data-k="S1" class="t">∞<small>Cinta</small></button><button id="b2" data-k="S2" class="t">☾&#xFE0E;<small>Luna</small></button><button id="b3" data-k="S3" class="t">☀&#xFE0E;<small>Sol</small></button><button id="bP" data-k="P" class="t">✚&#xFE0E;<small>Poción</small></button><button id="bS" data-k="PAUSE">Ⅱ</button></div>
+</div></div>
+<script src="art.js"></script>
+<script src="moves.js"></script>
+<script src="hero_sprites.js"></script>
+<script src="hero_rig.js"></script>
+<script src="enemies.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -408,12 +408,12 @@ function bodySprites(kind) {
   return { body, near: set(br, 800 + kind * 20), far: set(far, 810 + kind * 20) };
 }
 /* ---------- piel pintada de los lobos (piezas hechas con Gemini, recortadas y ajustadas a los mismos huecos del esqueleto) ---------- */
-const WSKIN = [{"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -262], "tail": [-175, -12], "fup": [-40, -30], "flow": [-26, -20], "meta": [-22, -6], "thigh": [-48, -30], "hlow": [-28, -22], "hmeta": [-22, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46]}, {"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -278], "tail": [-178, -14], "fup": [-40, -30], "flow": [-26, -20], "meta": [-22, -6], "thigh": [-48, -30], "hlow": [-28, -22], "hmeta": [-22, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46]}, null], _WSK = {}, WPARTS = ['head', 'jaw', 'body', 'tail', 'fup', 'flow', 'meta', 'thigh', 'hlow', 'hmeta', 'paw', 'hpaw'], WLIMBS = ['fup', 'flow', 'meta', 'thigh', 'hlow', 'hmeta', 'paw', 'hpaw'];
+const WSKIN = [{"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -262], "tail": [-175, -12], "fup": [-40, -30], "flow": [-26, -20], "meta": [-22, -6], "thigh": [-48, -30], "hlow": [-28, -22], "hmeta": [-22, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46]}, {"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -278], "tail": [-178, -14], "fup": [-40, -30], "flow": [-26, -20], "meta": [-22, -6], "thigh": [-48, -30], "hlow": [-28, -22], "hmeta": [-22, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46]}, {"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -282], "tail": [-180, -12], "fup": [-40, -30], "flow": [-30, -20], "meta": [-30, -6], "thigh": [-48, -30], "hlow": [-30, -22], "hmeta": [-30, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46], "nojaw": 1}], _WSK = {}, WPARTS = ['head', 'jaw', 'body', 'tail', 'fup', 'flow', 'meta', 'thigh', 'hlow', 'hmeta', 'paw', 'hpaw'], WLIMBS = ['fup', 'flow', 'meta', 'thigh', 'hlow', 'hmeta', 'paw', 'hpaw'];
 function wolfSkin(kind) {
   const m = WSKIN[kind]; if (!m) return null; let s = _WSK[kind];
   if (!s) { s = _WSK[kind] = { n: 0, tot: 0, sp: {} }; const add = (k, f) => { const im = new Image(); s.tot++; im.onload = () => s.n++; im.src = 'wolf/' + kind + '/' + f + '.png'; s.sp[f] = { c: im, ox: m[k][0], oy: m[k][1], r: 2 }; }; for (const k of WPARTS) add(k, k); for (const k of WLIMBS) add(k, k + 'D'); }
   if (s.n < s.tot) return null;
-  if (!s.hs) { const sp = s.sp, set = D => { const o = {}; for (const k of WLIMBS) o[k] = sp[k + D]; return o; }; s.hs = { raster: 1, head: sp.head, jaw: sp.jaw, body: sp.body, tail: sp.tail, near: set(''), far: set('D'), eye: m.eye, q: 99 }; }
+  if (!s.hs) { const sp = s.sp, set = D => { const o = {}; for (const k of WLIMBS) o[k] = sp[k + D]; return o; }; s.hs = { raster: 1, head: sp.head, jaw: sp.jaw, body: sp.body, tail: sp.tail, near: set(''), far: set('D'), eye: m.eye, nojaw: m.nojaw, q: 99 }; }
   return s.hs;
 }
 for (let k = 0; k < 3; k++) wolfSkin(k);   // se piden al cargar la página: cuando llega el jefe ya están listas (si no, se ve el lobo dibujado por código)
@@ -483,11 +483,11 @@ function drawWolf(ctx, b, t) {
   ctx.translate(120, -206); ctx.rotate(p.headA);
   if (!HSp.raster) for (let i = 0; i < 10; i++) spike(ctx, 30 - i * 7, 16 + i * 5, 1.95 + i * .08 + Math.sin(t * 3 + i) * .06, 42 + (i % 3) * 12, 17, d.mr[1 + (i % 4)]);
   const jr = p.jaw * .7;
-  if (p.jaw > .03) {
+  if (p.jaw > .03 && !HSp.nojaw) {
     ctx.fillStyle = '#2a060e'; ctx.beginPath(); ctx.moveTo(64, 14); ctx.lineTo(160, 2); ctx.lineTo(72 + Math.cos(jr) * 92, 22 + Math.sin(jr) * 92 + 2); ctx.fill();
     ctx.save(); ctx.translate(72, 22); ctx.rotate(jr * .82); ctx.fillStyle = '#7a1c30'; ctx.beginPath(); ctx.moveTo(2, 4); ctx.quadraticCurveTo(44, -15, 80, -3); ctx.quadraticCurveTo(48, 8, 2, 8); ctx.fill(); ctx.fillStyle = '#d2506a'; ctx.beginPath(); ctx.moveTo(8, 3); ctx.quadraticCurveTo(44, -11, 76, -3); ctx.quadraticCurveTo(46, 2, 8, 3); ctx.fill(); ctx.restore();
   }
-  ctx.save(); ctx.translate(72, 22); ctx.rotate(jr); blit(ctx, HSp.jaw); ctx.restore();
+  if (!HSp.nojaw) { ctx.save(); ctx.translate(72, 22); ctx.rotate(jr); blit(ctx, HSp.jaw); ctx.restore(); }
   blit(ctx, HSp.head);
   // ojo vectorial (siempre nítido): cuenca, iris con degradado, pupila rasgada, párpado, ceja y brillos
   const fl = b.eyeFlash || 0, ec = fl > 0 ? (b.eyeCol || d.eye) : d.eye, dk = '#0b0710';

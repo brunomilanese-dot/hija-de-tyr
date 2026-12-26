@@ -407,11 +407,22 @@ function bodySprites(kind) {
   };
   return { body, near: set(br, 800 + kind * 20), far: set(far, 810 + kind * 20) };
 }
+/* ---------- piel pintada de los lobos (piezas hechas con Gemini, recortadas y ajustadas a los mismos huecos del esqueleto) ---------- */
+const WSKIN = [{"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -262], "tail": [-175, -12], "fup": [-40, -30], "flow": [-26, -20], "meta": [-22, -6], "thigh": [-48, -30], "hlow": [-28, -22], "hmeta": [-22, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46]}, {"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -278], "tail": [-178, -14], "fup": [-40, -30], "flow": [-26, -20], "meta": [-22, -6], "thigh": [-48, -30], "hlow": [-28, -22], "hmeta": [-22, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46]}, {"head": [-80, -175], "jaw": [-30, -50], "body": [-140, -282], "tail": [-180, -12], "fup": [-40, -30], "flow": [-30, -20], "meta": [-30, -6], "thigh": [-48, -30], "hlow": [-30, -22], "hmeta": [-30, -10], "paw": [-32, -30], "hpaw": [-32, -34], "eye": [95, -46], "nojaw": 1}], _WSK = {}, WPARTS = ['head', 'jaw', 'body', 'tail', 'fup', 'flow', 'meta', 'thigh', 'hlow', 'hmeta', 'paw', 'hpaw'], WLIMBS = ['fup', 'flow', 'meta', 'thigh', 'hlow', 'hmeta', 'paw', 'hpaw'];
+function wolfSkin(kind) {
+  const m = WSKIN[kind]; if (!m) return null; let s = _WSK[kind];
+  if (!s) { s = _WSK[kind] = { n: 0, tot: 0, sp: {} }; const add = (k, f) => { const im = new Image(); s.tot++; im.onload = () => s.n++; im.src = 'wolf/' + kind + '/' + f + '.png'; s.sp[f] = { c: im, ox: m[k][0], oy: m[k][1], r: 2 }; }; for (const k of WPARTS) add(k, k); for (const k of WLIMBS) add(k, k + 'D'); }
+  if (s.n < s.tot) return null;
+  if (!s.hs) { const sp = s.sp, set = D => { const o = {}; for (const k of WLIMBS) o[k] = sp[k + D]; return o; }; s.hs = { raster: 1, head: sp.head, jaw: sp.jaw, body: sp.body, tail: sp.tail, near: set(''), far: set('D'), eye: m.eye, nojaw: m.nojaw, q: 99 }; }
+  return s.hs;
+}
+for (let k = 0; k < 3; k++) wolfSkin(k);   // se piden al cargar la página: cuando llega el jefe ya están listas (si no, se ve el lobo dibujado por código)
 const _HS = {};
 // sprites del lobo a la resolución que pide la pantalla (píxeles reales por unidad × escala del lobo, con algo de margen para giros);
 // se pintan una vez por lobo y se repintan solo si la pantalla pasa a necesitar bastante más (p. ej. al girar el teléfono)
 function wolfRes(kind) { return clamp(Math.ceil(RSM * WOLVES[kind].S * 1.25 * 4) / 4, 2.5, 3.5); }
 function wolfHS(kind) {
+  const sk = wolfSkin(kind); if (sk) return sk;
   let h = _HS[kind]; const want = wolfRes(kind);
   if (!h || h.q < want - .3) { if (h) { const fr = v => { if (v && typeof v === 'object') { if (v.c) freeC(v.c); else for (const k in v) fr(v[k]); } }; fr(h); }
     const q0 = WQ; WQ = want; h = _HS[kind] = Object.assign(headSprites(kind), bodySprites(kind)); h.q = want; WQ = q0; }
@@ -431,9 +442,9 @@ function makeWolfFur(kind) {
 }
 function limbSeg(ctx, sp, ax, ay, bx, by, L) { const dd = Math.hypot(bx - ax, by - ay); ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax) - Math.PI / 2); ctx.scale(1, dd / L); blit(ctx, sp); ctx.restore(); }
 function wolfLeg(ctx, ax, ay, fx, fy, hind, S) {
-  if (hind) { const j = ik(ax, ay, fx - 20, fy - 50, 74, 72, -1); limbSeg(ctx, S.meta, j[2], j[3], fx, fy - 10, 45); limbSeg(ctx, S.hlow, j[0], j[1], j[2], j[3], 72); limbSeg(ctx, S.thigh, ax, ay, j[0], j[1], 74); }
+  if (hind) { const j = ik(ax, ay, fx - 20, fy - 50, 74, 72, -1); limbSeg(ctx, S.hmeta || S.meta, j[2], j[3], fx, fy - 10, 45); limbSeg(ctx, S.hlow, j[0], j[1], j[2], j[3], 72); limbSeg(ctx, S.thigh, ax, ay, j[0], j[1], 74); }
   else { const j = ik(ax, ay, fx - 4, fy - 34, 70, 66, 1); limbSeg(ctx, S.meta, j[2], j[3], fx, fy - 10, 45); limbSeg(ctx, S.flow, j[0], j[1], j[2], j[3], 66); limbSeg(ctx, S.fup, ax, ay, j[0], j[1], 70); }
-  ctx.save(); ctx.translate(fx, fy - 10); blit(ctx, S.paw); ctx.restore();
+  ctx.save(); ctx.translate(fx, fy - 10); blit(ctx, hind && S.hpaw ? S.hpaw : S.paw); ctx.restore();
 }
 function drawWolf(ctx, b, t) {
   const d = WOLVES[b.kind], p = b.pose, S = b.S, HSp = wolfHS(b.kind);
@@ -453,7 +464,8 @@ function drawWolf(ctx, b, t) {
   if (p.pawLift > .01) { fn[0] = lerp(fn[0], fn[2][0] + 96, p.pawLift); fn[1] = lerp(fn[1], fn[2][1] - 40, p.pawLift); }
   if (p.pawLift < -.01) { fn[0] += -p.pawLift * 60; }
   const tb = tf(-142, -172); let tx = tb[0], ty = tb[1];
-  for (let i = 0; i < 9; i++) {
+  if (HSp.raster) { ctx.save(); ctx.translate(tx, ty); ctx.rotate(rot + p.tailA * .8 + Math.sin(t * 2.4) * .09); blit(ctx, HSp.tail); ctx.restore(); }
+  else for (let i = 0; i < 9; i++) {
     const a = Math.PI + .75 - i * .2 + Math.sin(t * 2.4 - i * .55) * .13 + p.tailA * (1 + i * .12) + rot, rr = 22 + 34 * Math.sin(Math.PI * (i + 1) / 10);
     const col = i < 3 ? d.br[2] : i < 6 ? d.mr[1] : d.mr[3];
     for (let k = -3; k <= 3; k++) spike(ctx, tx - Math.sin(a) * k * rr * .2, ty + Math.cos(a) * k * rr * .2, a + k * .16 + Math.sin(t * 3 + i + k) * .06, rr * (1.9 - Math.abs(k) * .12), rr * .62, k === 0 ? col : (k < 0 ? (i < 3 ? d.br[1] : i < 6 ? d.mr[0] : d.mr[2]) : (i < 3 ? d.br[3] : i < 6 ? d.mr[2] : d.mr[4])));
@@ -469,16 +481,18 @@ function drawWolf(ctx, b, t) {
   ctx.save(); ctx.translate(cx0, cy0 + dy); ctx.rotate(rot); ctx.translate(-cx0, -cy0);
   // cabeza
   ctx.translate(120, -206); ctx.rotate(p.headA);
-  for (let i = 0; i < 10; i++) spike(ctx, 30 - i * 7, 16 + i * 5, 1.95 + i * .08 + Math.sin(t * 3 + i) * .06, 42 + (i % 3) * 12, 17, d.mr[1 + (i % 4)]);
+  if (!HSp.raster) for (let i = 0; i < 10; i++) spike(ctx, 30 - i * 7, 16 + i * 5, 1.95 + i * .08 + Math.sin(t * 3 + i) * .06, 42 + (i % 3) * 12, 17, d.mr[1 + (i % 4)]);
   const jr = p.jaw * .7;
-  if (p.jaw > .03) {
+  if (p.jaw > .03 && !HSp.nojaw) {
     ctx.fillStyle = '#2a060e'; ctx.beginPath(); ctx.moveTo(64, 14); ctx.lineTo(160, 2); ctx.lineTo(72 + Math.cos(jr) * 92, 22 + Math.sin(jr) * 92 + 2); ctx.fill();
     ctx.save(); ctx.translate(72, 22); ctx.rotate(jr * .82); ctx.fillStyle = '#7a1c30'; ctx.beginPath(); ctx.moveTo(2, 4); ctx.quadraticCurveTo(44, -15, 80, -3); ctx.quadraticCurveTo(48, 8, 2, 8); ctx.fill(); ctx.fillStyle = '#d2506a'; ctx.beginPath(); ctx.moveTo(8, 3); ctx.quadraticCurveTo(44, -11, 76, -3); ctx.quadraticCurveTo(46, 2, 8, 3); ctx.fill(); ctx.restore();
   }
-  ctx.save(); ctx.translate(72, 22); ctx.rotate(jr); blit(ctx, HSp.jaw); ctx.restore();
+  if (!HSp.nojaw) { ctx.save(); ctx.translate(72, 22); ctx.rotate(jr); blit(ctx, HSp.jaw); ctx.restore(); }
   blit(ctx, HSp.head);
   // ojo vectorial (siempre nítido): cuenca, iris con degradado, pupila rasgada, párpado, ceja y brillos
   const fl = b.eyeFlash || 0, ec = fl > 0 ? (b.eyeCol || d.eye) : d.eye, dk = '#0b0710';
+  if (HSp.raster) { if (fl > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = ec; ctx.shadowBlur = 30; ctx.fillStyle = ec; ctx.globalAlpha = Math.min(1, fl * 1.4); ctx.beginPath(); ctx.ellipse(HSp.eye[0], HSp.eye[1], 13, 7, -.3, 0, TAU); ctx.fill(); ctx.restore(); } }
+  else {
   ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(73, -50); ctx.bezierCurveTo(85, -63, 104, -53, 113, -34); ctx.bezierCurveTo(98, -32, 83, -38, 73, -50); ctx.fill();
   ctx.save(); ctx.shadowColor = ec; ctx.shadowBlur = 10 + fl * 30; const eg = ctx.createRadialGradient(95, -46, 1, 95, -45, 15); eg.addColorStop(0, fl > 0 ? ec : mixc(ec, '#ffffff', .55)); eg.addColorStop(.45, ec); eg.addColorStop(1, fl > 0 ? ec : mixc(ec, '#3a1200', .6)); ctx.fillStyle = eg;
   ctx.beginPath(); ctx.moveTo(80, -48); ctx.quadraticCurveTo(95, -57.5 - fl * 3, 108, -37.5); ctx.quadraticCurveTo(93, -37.5, 80, -48); ctx.fill(); ctx.restore();
@@ -487,6 +501,7 @@ function drawWolf(ctx, b, t) {
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(11,7,16,.7)'; ctx.beginPath(); ctx.moveTo(108, -37); ctx.quadraticCurveTo(117, -32, 123, -23); ctx.stroke();
   ctx.fillStyle = d.br[0]; ctx.beginPath(); ctx.moveTo(68, -57); ctx.quadraticCurveTo(92, -70, 116, -43); ctx.quadraticCurveTo(93, -61, 68, -57); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(99.5, -49, 1.7, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(90.5, -42.5, .9, 0, TAU); ctx.fill();
+  }
   ctx.restore(); ctx.restore();
 }
 

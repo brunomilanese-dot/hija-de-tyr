@@ -129,6 +129,8 @@ const sfx = {
   skill() { if (!this.ok()) return; const t = AU.ctx.currentTime; tone('sawtooth', 220, t, .5, .16, { glide: 1320, dest: AU.sfx, lp: 3000, send: 1 }); noise(t, .45, .3, { f: 800, f2: 7000, q: 1.5, send: 1 }); },
   fire() { if (!this.ok()) return; const t = AU.ctx.currentTime; noise(t, .5, .5, { f: 200, f2: 2600, q: .7, type: 'lowpass' }); tone('sine', 70, t, .4, .4, { glide: 40, dest: AU.sfx }); },
   shard() { if (!this.ok()) return; const t = AU.ctx.currentTime; tone('sine', 2300, t, .3, .14, { glide: 900, dest: AU.sfx, send: 1 }); noise(t, .12, .28, { f: 5000, q: 1 }); },
+  // pasar de diálogo: roce suave de pergamino + dos notas graves de arpa, muy bajito
+  page() { if (!this.ok()) return; const t = AU.ctx.currentTime; noise(t, .16, .07, { f: 900, f2: 2600, q: .6, type: 'bandpass' }); tone('sine', 294, t + .02, .55, .07, { dest: AU.sfx, send: 1, att: .02 }); tone('sine', 440, t + .09, .6, .05, { dest: AU.sfx, send: 1, att: .02 }); },
   ui() { if (!this.ok()) return; tone('triangle', 880, AU.ctx.currentTime, .12, .12, { dest: AU.sfx, send: 1 }); },
   win() { if (!this.ok()) return; const t = AU.ctx.currentTime; [0, 2, 4, 7, 9].forEach((d, i) => tone('triangle', deg(d, 1), t + i * .13, 1.2, .16, { dest: AU.sfx, send: 1 })); }
 };

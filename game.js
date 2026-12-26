@@ -886,6 +886,9 @@ function drawTexts() {
     else txt(t.s, t.x, t.y, t.size * sc, t.col, 'center', FT, 900, 'rgba(20,6,10,.9)');
     ctx.globalAlpha = 1; }
 }
+// destello al recibir un golpe: se vuelve a pintar la figura sumando luz. (Antes era ctx.filter = brightness, que obliga al navegador a
+// procesar la imagen por software en cada cuadro y hundía los fps justo al pelear.)
+function hitFlash(draw, a) { const al = ctx.globalAlpha; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * a; draw(); ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al; }
 function renderWorld(showActors) {
   const sx = (Math.random() - .5) * G.shake * 2, sy = (Math.random() - .5) * G.shake * 2, cam = G.cam;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); drawBack(ctx, TH, cam); drawMist(0); drawAmb(0);
@@ -900,10 +903,10 @@ function renderWorld(showActors) {
     if (P.po) sl.push({ fn: x => drawHero(x, P, P.po), alt: GY - P.y, x: P.x, r: 250, h: 210, key: P, every: 3, ph: 1 });
     castShadows(sl, cam, cam); shadow(P.x, P.y, 26 * clamp(1 - (GY - P.y) / 400, .4, 1), .55 * clamp(1 - (GY - P.y) / 500, .3, 1));
     drawDecals(); drawHaz();
-    if (boss) { const dd = boss.st === 'dead'; if (dd) ctx.globalAlpha = clamp(1 - (boss.t - 1.6) / 1.8, 0, 1); if (boss.flash > 0) ctx.filter = 'brightness(1.7)'; drawWolf(ctx, boss, G.t); ctx.filter = 'none'; ctx.globalAlpha = 1;
+    if (boss) { const dd = boss.st === 'dead'; if (dd) ctx.globalAlpha = clamp(1 - (boss.t - 1.6) / 1.8, 0, 1); drawWolf(ctx, boss, G.t); if (boss.flash > 0) hitFlash(() => drawWolf(ctx, boss, G.t), .42); ctx.globalAlpha = 1;
       if (boss.bind > 0) { ctx.strokeStyle = '#46ecd6'; ctx.shadowColor = '#46ecd6'; ctx.shadowBlur = 16; ctx.lineWidth = 5; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(boss.x + (i - 1.5) * 80 * boss.S, boss.y - 130 * boss.S, 40, 120 * boss.S, Math.sin(G.t * 6 + i) * .2, 0, TAU); ctx.stroke(); } ctx.shadowBlur = 0; }
       if (boss.st === 'down') for (let i = 0; i < 3; i++) { const a = G.t * 4 + i * 2.1, h = headPos(boss); txt('✦', h[0] - boss.face * 60 + Math.cos(a) * 46, h[1] + 40 + Math.sin(a) * 14, 26, '#ffe070', 'center'); } }
-    for (const e of enemies) { if (e.flash > 0) ctx.filter = 'brightness(2)'; drawSmall(ctx, e); ctx.filter = 'none'; }
+    for (const e of enemies) { drawSmall(ctx, e); if (e.flash > 0) hitFlash(() => drawSmall(ctx, e), .6); }
     if (P.po) { drawGhosts(); drawHero(ctx, P, P.po); drawPause(); }
     drawFx(); drawTexts();
   }

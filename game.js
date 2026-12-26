@@ -118,8 +118,12 @@ function airAim(rx) {
     if (Math.abs(dx) > rx || Math.abs(dy) > 300) continue; const d = Math.abs(dx) + Math.abs(dy) * .6 + (e.isBoss || isAirb(e) || e.carry > 0 ? 0 : 120); if (d < bd) { bd = d; best = { e, dx, dy }; } }
   return best;
 }
+// FILO CANSADO: repetir golpes pesados uno tras otro (sin ligeros, esquivas ni técnicas entre medio) les quita fuerza, más cuanto más avanzado el acto
+const STALE = [[.8, .55], [.62, .3], [.5, .2]];
+function staleK() { const r = P.rep | 0, s = STALE[G.act] || STALE[0]; return r <= 1 ? 1 : Math.max(s[1], Math.pow(s[0], r - 1)); }
 function startMove(n, o) {
   o = o || {}; const m = MOVES[n]; if (!m) return 0;
+  if (P.since > 2) P.rep = 0; if (m.w === 'heavy' && n !== 13 && n !== 15 && n !== 16 && n !== 17) { P.rep = (P.rep | 0) + 1; if (P.rep === 3) { pop(P.x, P.y - 176, 'FILO CANSADO', '#b9b2a6', 13, 1); if ((G.staleTip | 0) < 3) { G.staleTip = (G.staleTip | 0) + 1; pop(P.x, P.y - 150, 'combina ligeros, esquiva o usa técnicas', '#e8dcc0', 13, 1); } } } else P.rep = 0;
   if (n === 13) P.counterT = 0;
   if (n === 14) { if (P.state === 'atk' && P.atkN === 7) G.riseN = (G.riseN | 0) + 1; texts = texts.filter(t => !t.tut && t.s !== 'LANZADO'); }   // al despegar se retiran los rótulos del lanzador: no se amontonan con los del combo
   P.swFrom = P.po ? P.po.swA : undefined; P.atkN = n; P.atkDur = m.dur; P.atkHit = new Set(); P.arcDone = false; P.plunged = false; P.lunged = false; P.hitAny = false; P.lbl = false; P.impDone = false; P.solar = 0; P.hitK = -1; P.trailSeg = (P.trailSeg | 0) + 1;
@@ -176,7 +180,7 @@ function nextHeavy(up) {
 }
 function enterCharge() { if (!K.H || P.lv < 2) return startMove(5); pset('charge'); P.chargeT = 0; P.cFull = false; P.cRdy = false; P.cSnd = false; P.vx *= .4; return -1; }
 function doLight(up) { const n = nextLight(up); return n ? startMove(n) : 0; }
-function doHeavy(up) { const n = nextHeavy(up); return n < 0 ? enterCharge() : n ? startMove(n) : 0; }
+function doHeavy(up) { P.hvId = (P.hvId | 0) + 1; P.hvT = G.t; const n = nextHeavy(up); return n < 0 ? enterCharge() : n ? startMove(n) : 0; }
 // para pruebas y guiones: empiezan ya un ligero / un pesado (sin pasar por la carga)
 function startAttack() { return doLight(); }
 function startHeavy(up) { const n = nextHeavy(up); return n ? startMove(n < 0 ? 5 : n) : 0; }
@@ -201,7 +205,8 @@ function moveHit(e, n) {
   if (P.rising && (n === 9 || n === 10 || n === 11) && !e.isBoss && (isAirb(e) || e.carry > 0)) o.hold = 1;
   if (n === 7 && !e.isBoss && (G.riseN | 0) < 3 && !P.hitAny) { pop(P.x - P.face * 30, P.y - 226, TOUCH ? '¡SIGUE PULSANDO!' : '¡SIGUE PULSANDO  J / K!', '#fff2b8', 13, 1); texts[texts.length - 1].tut = 1; }
   if (n === 14 && !P.lbl) { P.lbl = true; pop(P.x - P.face * 150, P.y - 60, 'COMBO ASCENDENTE', '#9ff4ff', 13, 1); }
-  const first = !P.hitAny; P.hitAny = true; strike(e, m.dmg * k * (n === 12 ? .5 : 1), o);
+  const sk = m.w === 'heavy' ? staleK() : 1; if (sk < .75) { o.big = 0; o.stale = 1; o.far = 0; o.slam = 0; o.launch = 0; o.kb = 20; o.hs = .03; o.sh = 3; }
+  const first = !P.hitAny; P.hitAny = true; strike(e, m.dmg * k * sk * (n === 12 ? .5 : 1), o);
   if (n === 15) {
     const r = erect(e), bx = clamp(P.x + P.face * 80, r.x0 + 20, r.x1 - 20), by = clamp(P.y - 40, r.y0 + 10, r.y1 - 10);
     if (first) addFx({ type: 'beam', x: bx, y: by - 120, y1: GY, w: e.isBoss ? 30 : 20, dur: .2 });
@@ -229,6 +234,11 @@ function react(e, o) {
   const f = o.dirX || P.face, st = Math.max(e.stun, o.stun || .3);
   if (e.totem) { e.kb = 0; e.stun = 0; return; }
   if (e.golem) { e.kb = f * (o.big ? 90 : 14); if (o.big && e.state !== 'swing') { e.stun = Math.max(e.stun, .6); e.state = 'walk'; e.t = 0; } return; }
+  if (e.type === 'draugr' && e.state === 'wind' && !e.bomb && G.act >= 1 && !o.big && !o.carry && !o.spike && !(e.stun > 0) && !isAirb(e)) { e.kb = f * 24; if (G.t - (e.armT || -9) > 1.5) { e.armT = G.t; sparks(e.x, e.y - 90, 6, '#ffb090', 300); } return; }
+  if (o.stale && !e.isBoss && !isAirb(e) && !(e.down > 0)) { e.kb = f * 12;
+    // desde el acto II, al que insiste con el mismo golpe le responden: contraataque rápido con embestida (hay que esquivarlo o pararlo)
+    if (G.act >= 1 && e.type === 'draugr' && !e.golem && !e.bomb && e.state === 'walk' && !(e.stun > 0) && Math.abs(e.x - P.x) < 330) { e.face = Math.sign(P.x - e.x) || 1; e.hop = 0; e.state = 'wind'; e.t = .64 - .08 * G.act - (G.act > 1 ? .26 : .34); e.lunge = 1; sfx.warn(1); }
+    return; }   // filo cansado: el golpe hiere pero no los frena ni los empuja
   if (o.carry) {   // espiral ascendente: queda enganchado delante de ella y sube con cada impacto (lo mueve updateEnemies)
     if (!(e.carry > 0)) { e.jug = (e.jug | 0) + 1; e.rel = o.rel || 300; } e.carry = o.carry; e.stun = Math.max(st, .7); e.kb = 0; e.bnc = 0; e.slam = 0; e.hang = 0;
     if (e.type === 'wisp') e.fall = 1; else { if (e.state !== 'walk') { e.state = 'walk'; e.t = 0; } e.air = true; e.down = 0; e.apex = 0; e.vr = f * (4 + 2.5 * (o.hk | 0)); }
@@ -265,6 +275,7 @@ function strike(e, base, o) {
     e.shield = 0; e.stun = 1.2; sfx.slam(); sparks(hx, hy, 20, '#d8b070', 560); pop(hx, hy - 44, 'ESCUDO ROTO', '#ffe070', 13, 1); for (let i = 0; i < 6; i++) parts.push({ type: 'glow', x: hx, y: hy, vx: (Math.random() - .3) * e.face * -420, vy: -200 - Math.random() * 300, life: .6, max: .6, col: '150,104,58', g: 1400, s: 4 + Math.random() * 4 }); }
   if (!o.noBack && e.type !== 'wisp' && !e.totem && side === -e.face && !isAirb(e) && !(e.down > 0)) { back = true; d *= 1.5; }
   if (e.isBoss && e.st === 'down') d *= 1.5;
+  if (P.keen > 0) { P.keen = 0; d *= 1.7; pop(e.x, r.y0 - 20, 'CRÍTICO', '#a8f0ff', 13, 1); G.hitstop = Math.max(G.hitstop, .07); }
   d = Math.round(d * (.9 + Math.random() * .2)); e.hp -= d; e.flash = o.m === 14 ? .05 : .12; if (o.hold && !e.isBoss && e.hp < 1) e.hp = 1;
   P.combo++; P.comboT = 2.4; P.best = Math.max(P.best, P.combo); P.fury = Math.min(100, P.fury + (o.fury === undefined ? 4 : o.fury) * P.furyMul);
   const hx = clamp(o.hx === undefined ? P.x + P.face * 70 : o.hx, r.x0 + 20, r.x1 - 20), hy = clamp(o.hy === undefined ? P.y - 80 : o.hy, r.y0 + 20, r.y1 - 10);
@@ -297,7 +308,10 @@ function crater(e) {
   if (boss && boss.st !== 'dead' && boss.st !== 'intro' && Math.abs(boss.x - x) < 178 * boss.S + 110 && boss.y >= GY) strike(boss, 10, { noBack: 1, fury: 1, post: 5, hx: x, hy: GY - 40, hs: 0, sh: 0 });
 }
 function hurtPlayer(dmg, srcX, o) {
-  o = o || {}; if (P.inv > 0 || P.state === 'dead' || G.mode !== 'play') return null;
+  o = o || {};
+  // ESQUIVA PERFECTA: atravesar un golpe con el impulso justo cuando iba a dar -> tiempo lento, impulso disponible de nuevo y el próximo golpe es crítico
+  if (P.state === 'dash' && P.st_t < .3 && G.mode === 'play' && !(P.pdCd > 0) && !(P.solar > 0)) { P.pdCd = .7; P.keen = 4; P.rep = 0; P.dashCd = 0; P.airDash = false; P.inv = Math.max(P.inv, .4); G.slow = Math.max(G.slow, .32); P.fury = Math.min(100, P.fury + 14 * P.furyMul); sfx.parry(); pop(P.x, P.y - 170, 'ESQUIVA PERFECTA', '#a8f0ff', 13, 1); addFx({ type: 'ring', x: P.x, y: P.y - 80, r0: 20, r1: 190, col: '168,240,255', dur: .3, lw: 6 }); glows(P.x, P.y - 80, 12, '168,240,255', 260, .5); return null; }
+  if (P.inv > 0 || P.state === 'dead' || G.mode !== 'play') return null;
   const facing = Math.sign(srcX - P.x) === P.face || Math.abs(srcX - P.x) < 12;
   if (P.state === 'guard' && !o.unblock && facing) {
     if (P.st_t <= P.parryWin) {
@@ -316,7 +330,7 @@ function hurtPlayer(dmg, srcX, o) {
 function die() { P.hp = 0; pset('dead'); G.slow = 1; G.deaths++; G.mode = 'dead'; G.deadT = 0; setMusic('off'); }
 
 function updatePlayer(dt) {
-  P.time += dt; P.st_t += dt; P.inv -= dt; P.dashCd -= dt; P.counterT -= dt; P.comboT -= dt; P.since += dt; P.jumpT += dt; if (P.comboT <= 0) P.combo = 0;
+  P.time += dt; P.st_t += dt; P.inv -= dt; P.dashCd -= dt; P.pdCd -= dt; P.keen -= dt; P.counterT -= dt; P.comboT -= dt; P.since += dt; P.jumpT += dt; if (P.comboT <= 0) P.combo = 0;
   P.dhp = P.dhp > P.hp ? Math.max(P.hp, P.dhp - 60 * dt) : P.hp;
   if (P.turnT > 0) P.turnT = Math.max(0, P.turnT - dt);
   const s = P.state, dir = (K.R ? 1 : 0) - (K.L ? 1 : 0), free = s === 'idle' || s === 'run' || s === 'jump' || s === 'fall', up = !!(K.J || K.U);
@@ -428,7 +442,7 @@ function updatePlayer(dt) {
     const useBuf = () => { P.q.shift(); P.buf = null; return bl ? doLight(bu) : doHeavy(bu); };
     if (n === 12) {
       if (P.onG && !P.plunged) { P.plunged = true; pit(P.x + P.face * 34, 74); P.atkDur = P.st_t + .24; G.shake = 13; sfx.thud(); leaves(P.x, P.y, 34, 520); dust(P.x, GY, 16, 460, 0, 1.5); addFx({ type: 'ring', x: P.x, y: P.y - 6, r0: 20, r1: 190, col: '255,230,160', dur: .3, lw: 8, flat: .3 });
-        for (const e of targets()) if (Math.abs(e.x - P.x) < 170 + (e.isBoss ? 150 * e.S : 0) && e.y > GY - 120 && (e.isBoss || !P.atkHit.has(e))) strike(e, m.dmg, { big: 1, post: m.post, fury: 2, hx: e.x, hy: P.y - 40, m: 12, far: 250, dirX: Math.sign(e.x - P.x) || P.face, hs: .1, sh: 12 }); }
+        for (const e of targets()) if (Math.abs(e.x - P.x) < 170 + (e.isBoss ? 150 * e.S : 0) && e.y > GY - 120 && (e.isBoss || !P.atkHit.has(e))) strike(e, m.dmg * staleK(), { big: 1, post: m.post, fury: 2, hx: e.x, hy: P.y - 40, m: 12, far: 250, dirX: Math.sign(e.x - P.x) || P.face, hs: .1, sh: 12 }); }
       else if (P.plunged && P.st_t >= P.atkDur - .12) { if (tryDash(.3)) { } else if (P.buf) useBuf(); }
     }
     // tras el lanzador que conectó: cualquier botón de ataque en espera la hace despegar en espiral con el enemigo
@@ -531,9 +545,11 @@ function updateEnemies(dt) {
         else if (e.state === 'swing') { if (e.t > .3) { e.state = 'rec'; e.t = 0; } }
         else if (e.t > 1.1) { e.state = 'walk'; e.t = 0; }
       }
+      else if (e.hop > 0) { e.hop -= dt; e.x -= e.face * 580 * dt; if (e.hop <= 0) { e.state = 'wind'; e.t = .64 - .08 * G.act - .34; e.lunge = 1; sfx.warn(1); } }
+      else if (e.state === 'walk' && !e.bomb && !e.shield && G.act >= 1 && e._hv !== P.hvId && G.t - (P.hvT || -9) < .12 && ad < 240 && P.state !== 'dead' && (e._hv = P.hvId, Math.random() < (G.act > 1 ? .65 : .4))) { e.hop = .26; e.face = Math.sign(dx) || 1; dust(e.x, GY, 4, 200, e.face, 1); }
       else if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > (e.bomb ? 118 : 96)) e.x += e.face * (88 + G.act * 14) * (e.bomb ? 2.1 : e.shield ? .78 : 1) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; if (e.bomb) sfx.warn(1); } }
       else if (e.bomb && e.state === 'wind') { if (e.t > .85) explode(e); }
-      else if (e.state === 'wind') { if (e.t > .64 - .08 * G.act) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(11 + G.act * 6, e.x, { src: e }); } }
+      else if (e.state === 'wind') { if (e.t > .64 - .08 * G.act) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (e.lunge) { e.lunge = 0; const mv = clamp(ad - 84, 0, 240); e.x += e.face * mv; if (mv > 30) dust(e.x, GY, 6, 320, -e.face, 1.2); } if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(11 + G.act * 6, e.x, { src: e }); } }
       else if (e.state === 'swing') { if (e.t > .18) { e.state = 'rec'; e.t = 0; } }
       else if (e.t > .75) { e.state = 'walk'; e.t = 0; }
     } else if (e.crow) {

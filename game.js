@@ -980,7 +980,7 @@ function drawTexts() {
 // procesar la imagen por software en cada cuadro y hundía los fps justo al pelear.)
 function hitFlash(draw, a) { const al = ctx.globalAlpha; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * a; draw(); ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al; }
 const SLOPE = .1;
-function slopeK(cam) { return TH && TH.id === 2 && G.mode !== 'story' && G.mode !== 'title' ? SLOPE * clamp((G.bx0 - 200 - cam) / 700, 0, 1) : 0; }
+function slopeK(cam) { return !G.noSlope && TH && TH.id === 2 && G.mode !== 'story' && G.mode !== 'title' ? SLOPE * clamp((G.bx0 - 200 - cam) / 700, 0, 1) : 0; }
 function renderWorld(showActors) {
   const sx = (Math.random() - .5) * G.shake * 2, sy = (Math.random() - .5) * G.shake * 2, cam = G.cam;
   // cuesta arriba: el mundo se dibuja inclinado (el suelo sube hacia la derecha) y el fondo lejano se hunde al ganar altura; la lógica sigue siendo plana
@@ -1145,7 +1145,7 @@ function rqReset() { Object.assign(RQ, { k: 0, n: 0, sum: 0, wsum: 0, bad: 0, go
 // Calidad adaptable. avg = ms entre cuadros (media de una ventana de ~40 cuadros o 0,7 s), work = ms de JS por cuadro. Si el juego va lento (< ~48 fps) baja un nivel y comprueba
 // que de verdad mejora; si tras dos niveles no mejora, el límite no es la resolución (p. ej. modo de bajo consumo a 30 fps): vuelve y no insiste.
 // Sube de nuevo con cautela: solo tras un rato largo fluido, a prueba, y cada intento fallido duplica la espera. Nunca baja de RS = 1.
-function rqEval(avg, work) {
+function rqEval(avg, work) { /* si la subida inclinada del acto III deja el juego lento (3 mediciones seguidas bajo ~30 fps), se dibuja plana */ if (slopeK(G.cam)) { G.slowN = avg > 33 ? (G.slowN | 0) + 1 : 0; if (G.slowN >= 3) G.noSlope = true; }
   if (RQ.skip > 0) { RQ.skip--; return; }
   const slow = avg > 21, canDown = RS > 1.001 && RQ.k < RQS.length - 1;
   if (RQ.probe) {

@@ -95,3 +95,13 @@ Si propones un elemento visual nuevo, mejor aún si incluyes la **función de di
 5. Sin dependencias externas ni recursos descargados.
 6. Los botones táctiles son pocos (mover, ↑, Ligero, Pesado, Salto, Esquiva, Parar, 3 runas, poción). Una mecánica nueva debe salir de combinaciones o ritmo, no de botones nuevos.
 7. Cambios pequeños y probables de integrar valen más que rediseños completos.
+
+## Ronda 2 (25-dic-2026) — lo que Claude integró en la rama `gemini`
+- **Llamarada Solar de Sköll** (propuesta de Gemini): 6 golpes en 2,2 s → aviso 0,6 s → explosión (daño 16, radio 330) → salta al lado contrario; enfriamiento 5 s; no ocurre con la postura rota.
+- **Senda de Týr**: la partida empieza solo con lo básico y se aprenden 6 técnicas, una por encuentro superado en los actos I y II (tabla `TECH` en game.js). `P.lv` = técnicas, `P.wl` = nivel del espadón (sube al vencer a Hati y a Sköll, +15 % de daño por nivel).
+- Primer encuentro más fácil (1 draugr) y avisos de ataque más largos en el acto I.
+
+### Lo que se le pide a Gemini para la ronda 3 (responder en un Google Doc nuevo en el buzón, texto plano, sin bloques de código)
+1. Repetir completas las propuestas "Fiordo helado de Niflstrond" y "Paso de escarcha".
+2. Proponer 3 enemigos nuevos (uno por acto) con números: vida, daño, aviso en segundos, patrón.
+3. Proponer 6 líneas de historia cortas (máx. 20 palabras) para los momentos en que se aprende cada técnica.

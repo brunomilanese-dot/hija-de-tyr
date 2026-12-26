@@ -622,11 +622,15 @@ function drawBraid(ctx, ch, n) {
   const len = acc[m - 1], at = d => { let i = 1; while (i < m - 1 && acc[i] < d) i++; const k = clamp((d - acc[i - 1]) / (acc[i] - acc[i - 1] || 1), 0, 1), a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), (b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   /* mechón final */
   drawTail(ctx, [P[m - 1], pts[n - 2], pts[n - 1]], 6, 2, ['#8f8d98', '#f1efec'], .6, 0);
-  const st = 4.7, cnt = Math.max(2, Math.floor(len / st)), lobe = (q, j, k) => {
-    const sd = j % 2 ? 1 : -1, w = lerp(8.6, 6.6, k), cx = q[0] - q[3] * sd * w * .17, cy = q[1] + q[2] * sd * w * .17, a = Math.atan2(q[3], q[2]) + sd * .62;
-    ctx.fillStyle = '#54525e'; ctx.beginPath(); ctx.ellipse(cx - .2, cy + .25, st * .98 + .6, w * .34 + .6, a, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#b9b6bf'; ctx.beginPath(); ctx.ellipse(cx, cy, st * .98, w * .34, a, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#f3f1ee'; ctx.beginPath(); ctx.ellipse(cx + .55, cy - .8, st * .86, w * .27, a, 0, TAU); ctx.fill();
+  const st = 4.3, cnt = Math.max(2, Math.floor(len / st)), lobe = (q, j, k) => {
+    const sd = j % 2 ? 1 : -1, w = lerp(4.3, 3, k), L = st * 1.25, cx = q[0] - q[3] * sd * w * .42, cy = q[1] + q[2] * sd * w * .42, a = Math.atan2(q[3], q[2]) + sd * .7;
+    const leaf = (l, h) => { ctx.beginPath(); ctx.moveTo(-l, 0); ctx.bezierCurveTo(-l * .4, -h, l * .5, -h, l, 0); ctx.bezierCurveTo(l * .5, h * .8, -l * .4, h * .8, -l, 0); ctx.closePath(); };
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+    leaf(L + .7, w + .7); ctx.fillStyle = '#4a4854'; ctx.fill();
+    const g = ctx.createLinearGradient(0, -w, 0, w); g.addColorStop(0, '#fbfaf7'); g.addColorStop(.45, '#dcd9dc'); g.addColorStop(1, '#8e8b98'); leaf(L, w); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(70,66,84,.5)'; ctx.lineWidth = .55; for (const o of [-.38, .12, .5]) { ctx.beginPath(); ctx.moveTo(-L * .8, o * w * .5); ctx.quadraticCurveTo(0, o * w * 1.5 - w * .1, L * .85, o * w * .4); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(-L * .55, -w * .5); ctx.quadraticCurveTo(0, -w * .82, L * .5, -w * .42); ctx.stroke();
+    ctx.restore();
   };
   for (let j = cnt; j >= 0; j--) lobe(at(Math.min(len, j * st)), j, j / cnt);
   /* broche */
@@ -640,16 +644,22 @@ function seg(ctx, pts, w, col, out) {
 function bone(ctx, sp, ax, ay, bx, by) { ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax) - Math.PI / 2); blit(ctx, sp); ctx.restore(); }
 function drawCape(ctx, ch, f) {
   const P = chaikin(ch.map(p => [p.x, p.y]), 2), n = P.length, L = [], R = [];
-  for (let i = 0; i < n; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, t = i / (n - 1), w = lerp(7, 21, Math.pow(t, .8)) * (1 + Math.sin(t * 9 + ch[ch.length - 1].x * .02) * .05); L.push([P[i][0] - dy / d * w, P[i][1] + dx / d * w]); R.push([P[i][0] + dy / d * w, P[i][1] - dx / d * w]); }
-  /* dobladillo en dos picos, en la dirección del último tramo */
-  const e = P[n - 1], g = P[n - 4], gd = Math.hypot(e[0] - g[0], e[1] - g[1]) || 1, ex = (e[0] - g[0]) / gd * 8.5, ey = (e[1] - g[1]) / gd * 8.5, l = L[n - 1], r = R[n - 1], mx = (l[0] + r[0]) / 2, my = (l[1] + r[1]) / 2;
-  const hem = [[lerp(l[0], mx, .5) + ex, lerp(l[1], my, .5) + ey], [mx, my], [lerp(r[0], mx, .5) + ex, lerp(r[1], my, .5) + ey]];
+  for (let i = 0; i < n; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, t = i / (n - 1), w = lerp(8, 23, Math.pow(t, .75)) * (1 + Math.sin(t * 7 + ch[ch.length - 1].x * .02) * .04); L.push([P[i][0] - dy / d * w, P[i][1] + dx / d * w]); R.push([P[i][0] + dy / d * w, P[i][1] - dx / d * w]); }
+  /* dobladillo ondulado suave, en la dirección del último tramo */
+  const e = P[n - 1], g = P[n - 4], gd = Math.hypot(e[0] - g[0], e[1] - g[1]) || 1, ux = (e[0] - g[0]) / gd, uy = (e[1] - g[1]) / gd, l = L[n - 1], r = R[n - 1], ph = ch[ch.length - 1].x * .03;
+  const hem = []; for (let k = 1; k < 12; k++) { const u = k / 12, o = 3.2 + Math.sin(u * Math.PI) * 3 + Math.sin(u * Math.PI * 3 + ph) * 1.6; hem.push([lerp(l[0], r[0], u) + ux * o, lerp(l[1], r[1], u) + uy * o]); }
   const path = () => { ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]); for (let i = 1; i < n; i++) ctx.lineTo(L[i][0], L[i][1]); for (const h of hem) ctx.lineTo(h[0], h[1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]); ctx.closePath(); };
-  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.save(); ctx.translate(-.5, .7); path(); ctx.stroke(); ctx.restore(); path(); ctx.stroke();
-  const gr = ctx.createLinearGradient(P[0][0], P[0][1], e[0], e[1]); gr.addColorStop(0, '#3a4f7c'); gr.addColorStop(.4, '#22325a'); gr.addColorStop(1, '#131c36'); ctx.fillStyle = gr; ctx.fill();
+  const across = t => { const o = []; for (let i = 0; i < n; i++) o.push([lerp(L[i][0], R[i][0], t), lerp(L[i][1], R[i][1], t)]); const h = hem[clamp(Math.round(t * 12) - 1, 0, hem.length - 1)]; o.push(h); return o; };
+  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.save(); ctx.translate(-.5, .7); path(); ctx.stroke(); ctx.restore(); path(); ctx.stroke();
+  const gr = ctx.createLinearGradient(P[0][0], P[0][1], e[0], e[1]); gr.addColorStop(0, '#2c3d66'); gr.addColorStop(.35, '#263760'); gr.addColorStop(1, '#141d38'); ctx.fillStyle = gr; ctx.fill();
   ctx.save(); ctx.clip();
-  for (let k = 0; k < 5; k++) { const t = .14 + k * .18; ctx.strokeStyle = k % 2 ? 'rgba(120,150,205,.2)' : 'rgba(6,8,26,.42)'; ctx.lineWidth = k % 2 ? 1.8 : 3.6; ctx.beginPath(); for (let i = 0; i < n; i++) { const px = lerp(L[i][0], R[i][0], t), py = lerp(L[i][1], R[i][1], t); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); }
-  ctx.strokeStyle = 'rgba(8,10,30,.55)'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.moveTo(l[0], l[1]); for (const h of hem) ctx.lineTo(h[0], h[1]); ctx.lineTo(r[0], r[1]); ctx.stroke(); ctx.strokeStyle = '#b89650'; ctx.lineWidth = 1.5; ctx.stroke();
+  /* pliegues: franjas que nacen estrechas en el cuello y se abren hacia el borde, luz por un lado y sombra por el otro */
+  const band = (t0, t1, col) => { const A = across(t0), B = across(t1); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(A[0][0], A[0][1]); for (const p of A) ctx.lineTo(p[0], p[1]); for (let i = B.length - 1; i >= 0; i--) ctx.lineTo(B[i][0], B[i][1]); ctx.closePath(); ctx.fill(); };
+  band(0, .1, 'rgba(6,8,24,.5)'); band(.16, .3, 'rgba(96,128,190,.24)'); band(.3, .4, 'rgba(6,8,24,.34)'); band(.46, .6, 'rgba(96,128,190,.2)'); band(.6, .7, 'rgba(6,8,24,.36)'); band(.76, .88, 'rgba(110,140,200,.26)'); band(.92, 1, 'rgba(6,8,24,.4)');
+  ctx.strokeStyle = 'rgba(170,195,240,.3)'; ctx.lineWidth = .9; for (const t of [.3, .6, .88]) { const A = across(t); ctx.beginPath(); ctx.moveTo(A[2][0], A[2][1]); for (let i = 3; i < A.length; i++) ctx.lineTo(A[i][0], A[i][1]); ctx.stroke(); }
+  /* sombra bajo el pelo y ribete dorado del borde */
+  const sh = ctx.createLinearGradient(P[0][0], P[0][1], P[Math.min(n - 1, 8)][0], P[Math.min(n - 1, 8)][1]); sh.addColorStop(0, 'rgba(6,8,24,.55)'); sh.addColorStop(1, 'rgba(6,8,24,0)'); ctx.fillStyle = sh; path(); ctx.fill();
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(l[0], l[1]); for (const h of hem) ctx.lineTo(h[0], h[1]); ctx.lineTo(r[0], r[1]); ctx.strokeStyle = 'rgba(8,10,30,.6)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#8a6a30'; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = '#e2c478'; ctx.lineWidth = 1; ctx.stroke();
   ctx.restore();
 }
 

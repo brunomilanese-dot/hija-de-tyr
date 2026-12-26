@@ -54,6 +54,8 @@ function hcel(x, d, base, layers, inner) {
   if (layers) for (const [dx, dy, col] of layers) { x.save(); x.translate(dx, dy); x.fillStyle = col; x.fill(p); x.restore(); }
   if (inner) inner(p); x.restore(); return p;
 }
+const SKIN = {}, SKIN_O = {"head": [-27, -27], "headB": [-27, -27], "chest": [-20, -46], "pelvis": [-16, -22], "tasset": [-9, -5], "arm": [-8, -7], "armD": [-8, -7], "fore": [-8, -6.5], "foreD": [-8, -6.5], "hand": [-8, -9], "handD": [-8, -9], "thigh": [-9.5, -8], "thighD": [-9.5, -8], "shin": [-9, -9], "shinD": [-9, -9], "foot": [-9, -8], "footD": [-9, -8], "sword": [-39, -25.5], "swordG": [-39, -25.5]};
+for (const k in SKIN_O) { const im = new Image(); im.onload = () => { _HERO = null; }; im.src = 'skin/' + k + '.png'; SKIN[k] = { im, o: SKIN_O[k] }; }
 function heroSprites() {
   const tier = heroTier();
   if (_HERO && _HERO.tier >= tier) return _HERO;
@@ -513,5 +515,7 @@ function heroSprites() {
     hcel(x, 'M3.7,-4.6 L6.6,-4.8 L7,0 L6.6,4.8 L7.6,5.8 L6.3,6.3 L4.6,5.8 L3.7,4.4 Z', M[2], null, () => { hfil(x, 'M3,-6 L8,-6 L8,-.8 L3,.6 Z', M[1]); hfil(x, 'M3,3.4 L8,3 L8,7 L3,7 Z', M[3]); hfil(x, 'M5.6,-4.6 L6.4,-4.7 L6.8,0 L6.5,2 L5.8,2 L5.9,0 Z', M[0]); });
   }, dk, { res: RW, ol: OL });
   S.seax = seax(0, 0); S.seaxD = seax(0, 1); S.seaxG = seax(1, 0); S.seaxGD = seax(1, 1);
+  // piel pintada (piezas recortadas de la lámina de Gemini): sustituye a la pieza vectorial del mismo nombre cuando su imagen ya cargó
+  for (const k in SKIN) { const im = SKIN[k].im; if (im.complete && im.naturalWidth) { const c = mk(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); S[k] = { c, ox: SKIN[k].o[0], oy: SKIN[k].o[1], r: 4 }; } }
   return _HERO = S;
 }

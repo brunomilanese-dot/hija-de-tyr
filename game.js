@@ -265,6 +265,8 @@ function kill(e) {
   e.dead = true; e.t = 0; P.anima += e.type === 'wisp' ? 12 : 18; glows(e.x, e.y - (e.type === 'wisp' ? 0 : 80), 16, '120,255,225', 220, 1); leaves(e.x, e.y - 40, 14, 380); if (e.type === 'wisp') dust(e.x, e.y + 10, 5, 130, 0, 1); else dust(e.x, GY, 9, 230, 0, 1.2); sfx.shard();
 }
 // el enemigo estrellado por el remate aéreo toca el suelo: cráter, onda que alcanza a los que están cerca, gran pausa y temblor
+// hoyo en el suelo que deja un golpe fuerte: se queda mientras la heroína siga cerca y se cierra cuando se aleja
+function pit(x, r) { for (const d of decals) if (d.pit && d.out === undefined && Math.abs(d.x - x) < (d.r + r) * .7) { d.out = d.t; } decals.push({ pit: 1, x, t: 0, dur: 1e9, r, seed: Math.random() * 99 }); let n = 0; for (let i = decals.length - 1; i >= 0; i--) if (decals[i].pit && decals[i].out === undefined && ++n > 3) decals[i].out = decals[i].t; }
 function crater(e) {
   const x = e.x; e.slam = 0; G.hitstop = Math.max(G.hitstop, .09); G.shake = Math.max(G.shake, 19); sfx.crater();
   dust(x - 22, GY, 9, 560, -1, 1.6); dust(x + 22, GY, 9, 560, 1, 1.6); leaves(x, GY, 26, 580); sparks(x, GY - 8, 16, '#ffe2a0', 640);
@@ -388,7 +390,7 @@ function updatePlayer(dt) {
     }
     // 6 y 8 terminan clavando el espadón en el suelo
     if ((n === 6 || n === 8 || n === 17) && !P.impDone && u >= a0 + (a1 - a0) * .62 && P.onG) {
-      P.impDone = true; const ix = P.x + P.face * m.reach * (n === 8 ? .6 : .74), kk = n === 8 ? .6 + .6 * P.atkK : 1; G.shake = Math.max(G.shake, 9 * kk); sfx.slam(); dust(ix, GY, 12, 380 * kk, 0, 1.4); leaves(ix, GY, 16, 420 * kk);
+      P.impDone = true; const ix = P.x + P.face * m.reach * (n === 8 ? .6 : .74), kk = n === 8 ? .6 + .6 * P.atkK : 1; pit(ix, n === 17 ? 96 : n === 6 ? 62 : 54 + 40 * P.atkK); G.shake = Math.max(G.shake, 9 * kk); sfx.slam(); dust(ix, GY, 12, 380 * kk, 0, 1.4); leaves(ix, GY, 16, 420 * kk);
       addFx({ type: 'ring', x: ix, y: GY - 4, r0: 14, r1: 130 * kk, col: n === 8 && P.atkK >= 1 ? '255,214,120' : '255,236,190', dur: .26, lw: 6, flat: .28 });
       if (n === 17 || (n === 8 && P.atkK >= 1)) projs.push({ type: 'shock', x: ix, y: GY, vx: P.face * 1000, vy: 0, life: .52, hit: new Set(), dmg: 22 });
     }
@@ -406,7 +408,7 @@ function updatePlayer(dt) {
     const bl = P.buf ? P.buf[P.buf.length - 1] === 'A' : false, bu = P.buf ? P.buf[0] === 'U' : false, riseOk = n === 7 && P.hitAny && u >= RISE_U;
     const useBuf = () => { P.q.shift(); P.buf = null; return bl ? doLight(bu) : doHeavy(bu); };
     if (n === 12) {
-      if (P.onG && !P.plunged) { P.plunged = true; P.atkDur = P.st_t + .24; G.shake = 13; sfx.thud(); leaves(P.x, P.y, 34, 520); dust(P.x, GY, 16, 460, 0, 1.5); addFx({ type: 'ring', x: P.x, y: P.y - 6, r0: 20, r1: 190, col: '255,230,160', dur: .3, lw: 8, flat: .3 });
+      if (P.onG && !P.plunged) { P.plunged = true; pit(P.x + P.face * 34, 74); P.atkDur = P.st_t + .24; G.shake = 13; sfx.thud(); leaves(P.x, P.y, 34, 520); dust(P.x, GY, 16, 460, 0, 1.5); addFx({ type: 'ring', x: P.x, y: P.y - 6, r0: 20, r1: 190, col: '255,230,160', dur: .3, lw: 8, flat: .3 });
         for (const e of targets()) if (Math.abs(e.x - P.x) < 170 + (e.isBoss ? 150 * e.S : 0) && e.y > GY - 120 && (e.isBoss || !P.atkHit.has(e))) strike(e, m.dmg, { big: 1, post: m.post, fury: 2, hx: e.x, hy: P.y - 40, m: 12, far: 250, dirX: Math.sign(e.x - P.x) || P.face, hs: .1, sh: 12 }); }
       else if (P.plunged && P.st_t >= P.atkDur - .12) { if (tryDash(.3)) { } else if (P.buf) useBuf(); }
     }
@@ -657,7 +659,7 @@ function stepPlay(rdt) {
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.dur);
   for (const p of parts) { p.life -= dt; p.vy += (p.g || 0) * dt; if (p.drag) { p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * .4 * dt; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.rot !== undefined) p.rot += p.vr * dt; if (p.type === 'leaf' && p.y > GY + 6 && p.vy > 0) { p.y = GY + 6; p.vy = 0; p.vx *= .5; p.vr = 0; } else if (p.type === 'spark' && p.y > GY + 4 && p.vy > 0) { p.y = GY + 4; p.vy *= -.38; p.vx *= .55; } } parts = parts.filter(p => p.life > 0); if (parts.length > 700) parts.splice(0, parts.length - 700); VFX.nDust = 0; for (const p of parts) if (p.type === 'dust') VFX.nDust++;
   for (const t of texts) { t.t += rdt; t.y += t.vy * rdt; t.vy *= 1 - 2.5 * rdt; } texts = texts.filter(t => t.t < (t.label ? 1.1 : .8));
-  for (const d of decals) d.t += dt; if (decals.length && decals[0].t >= decals[0].dur) decals.shift();
+  for (const d of decals) { d.t += dt; if (d.pit) { if (d.out === undefined && Math.abs(P.x - d.x) > d.r + 150) d.out = d.t; if (d.out !== undefined) d.dur = d.out + .8; } } if (decals.length) decals = decals.filter(d => d.t < d.dur);
   // cámara: la mirada hacia delante se desliza (no salta al girarse) y el seguimiento es exponencial
   G.look = (G.look || 0) + (P.face * 90 - (G.look || 0)) * (1 - Math.exp(-dt * 3.4));
   const a = G.lock ? G.lock[0] : 0, b = (G.lock ? G.lock[1] : G.L) - W; let tx = P.x - W / 2 + G.look; if (boss && boss.st !== 'dead') tx = lerp(tx, (P.x + boss.x) / 2 - W / 2, .45);
@@ -821,8 +823,26 @@ function drawHaz() {
   }
 }
 // cráter que deja un enemigo estrellado: mancha oscura aplastada sobre el suelo con grietas en estrella; se desvanece sola
+function drawPit(d) {
+  const a = clamp(d.t / .07, 0, 1) * (d.out === undefined ? 1 : clamp(1 - (d.t - d.out) / .8, 0, 1)); if (a < .01) return;
+  const r = d.r * (.55 + .45 * clamp(d.t / .1, 0, 1)) * (d.out === undefined ? 1 : .6 + .4 * clamp(1 - (d.t - d.out) / .8, 0, 1)), ry = r * .27, rn = i => (Math.sin(d.seed * 7.3 + i * 12.9898) * 43758.5453 % 1 + 1) % 1;
+  const g0 = TH && TH.id === 1 ? [92, 40, 30] : TH && TH.id === 2 ? [52, 56, 84] : [112, 72, 34], rim = (k, al) => `rgba(${g0[0] * k | 0},${g0[1] * k | 0},${g0[2] * k | 0},${al * a})`;
+  ctx.save(); ctx.translate(d.x, GY + 8); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // grietas que salen del borde
+  ctx.strokeStyle = `rgba(16,8,8,${.7 * a})`; for (let i = 0; i < 11; i++) { const an = i * TAU / 11 + d.seed, l = 1.25 + rn(i) * .75, k = (rn(i + 20) - .5) * .5; ctx.lineWidth = 3.4 - (i % 3); ctx.beginPath(); ctx.moveTo(Math.cos(an) * r * .9, Math.sin(an) * ry * .9); ctx.lineTo(Math.cos(an + k * .5) * r * (1 + (l - 1) * .5), Math.sin(an + k * .5) * ry * (1 + (l - 1) * .5)); ctx.lineTo(Math.cos(an - k * .4) * r * l, Math.sin(an - k * .4) * ry * l); ctx.stroke(); }
+  // tierra levantada alrededor (trozos del borde)
+  for (let i = 0; i < 14; i++) { const an = i * TAU / 14 + d.seed * 2, w = .16 + rn(i + 40) * .12, h = (5 + rn(i + 60) * 9) * (Math.sin(an) > 0 ? .7 : 1.2), o = 1.02 + rn(i + 80) * .1; ctx.fillStyle = rim(Math.sin(an) > 0 ? .62 : 1.05 + rn(i) * .3, 1); ctx.beginPath(); ctx.moveTo(Math.cos(an - w) * r * o, Math.sin(an - w) * ry * o); ctx.lineTo(Math.cos(an - w * .3) * r * (o + .06), Math.sin(an - w * .3) * ry * (o + .06) - h); ctx.lineTo(Math.cos(an + w * .5) * r * (o + .05), Math.sin(an + w * .5) * ry * (o + .05) - h * .7); ctx.lineTo(Math.cos(an + w) * r * o, Math.sin(an + w) * ry * o); ctx.closePath(); ctx.fill(); }
+  // boca del hoyo: pared del fondo iluminada arriba, fondo negro abajo
+  ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, 0, TAU); ctx.fillStyle = rim(.5, 1); ctx.fill(); ctx.save(); ctx.clip();
+  const g = ctx.createLinearGradient(0, -ry, 0, ry); g.addColorStop(0, rim(.78, 1)); g.addColorStop(.45, rim(.3, 1)); g.addColorStop(1, `rgba(6,3,5,${a})`); ctx.fillStyle = g; ctx.fillRect(-r, -ry, r * 2, ry * 2);
+  ctx.strokeStyle = `rgba(10,5,6,${.5 * a})`; ctx.lineWidth = 2; for (let i = 0; i < 7; i++) { const x0 = (rn(i + 100) - .5) * r * 1.7; ctx.beginPath(); ctx.moveTo(x0, -ry); ctx.lineTo(x0 + (rn(i + 120) - .5) * 14, -ry * .1); ctx.stroke(); }
+  ctx.fillStyle = `rgba(4,2,4,${.92 * a})`; ctx.beginPath(); ctx.ellipse(0, ry * .42, r * .8, ry * .72, 0, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = `rgba(14,7,8,${.85 * a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = rim(1.5, .7); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+  ctx.restore();
+}
 function drawDecals() {
-  for (const d of decals) { const a = clamp(d.t / .05, 0, 1) * clamp((d.dur - d.t) / 1.4, 0, 1); if (a < .01) continue; const r = d.r * (.7 + .3 * clamp(d.t / .12, 0, 1));
+  for (const d of decals) { if (d.pit) { drawPit(d); continue; } const a = clamp(d.t / .05, 0, 1) * clamp((d.dur - d.t) / 1.4, 0, 1); if (a < .01) continue; const r = d.r * (.7 + .3 * clamp(d.t / .12, 0, 1));
     ctx.save(); ctx.translate(d.x, GY + 7); ctx.scale(1, .2); const g = ctx.createRadialGradient(0, 0, 4, 0, 0, r); g.addColorStop(0, `rgba(14,8,10,${.62 * a})`); g.addColorStop(.55, `rgba(14,8,10,${.34 * a})`); g.addColorStop(1, 'rgba(14,8,10,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
     ctx.strokeStyle = `rgba(10,5,8,${.6 * a})`; ctx.lineCap = 'round'; for (let i = 0; i < 9; i++) { const an = i * TAU / 9 + d.seed, l = r * (.75 + .5 * ((Math.sin(d.seed * 7 + i * 2.4) + 1) / 2)), k = Math.sin(d.seed * 3 + i) * .22; ctx.lineWidth = 3.2 - (i % 3) * .7; ctx.beginPath(); ctx.moveTo(Math.cos(an) * r * .12, Math.sin(an) * r * .12); ctx.lineTo(Math.cos(an + k) * l * .55, Math.sin(an + k) * l * .55); ctx.lineTo(Math.cos(an - k * .6) * l, Math.sin(an - k * .6) * l); ctx.stroke(); }
     ctx.restore(); }

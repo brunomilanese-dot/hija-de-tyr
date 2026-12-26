@@ -265,13 +265,13 @@ function kill(e) {
   e.dead = true; e.t = 0; P.anima += e.type === 'wisp' ? 12 : 18; glows(e.x, e.y - (e.type === 'wisp' ? 0 : 80), 16, '120,255,225', 220, 1); leaves(e.x, e.y - 40, 14, 380); if (e.type === 'wisp') dust(e.x, e.y + 10, 5, 130, 0, 1); else dust(e.x, GY, 9, 230, 0, 1.2); sfx.shard();
 }
 // el enemigo estrellado por el remate aéreo toca el suelo: cráter, onda que alcanza a los que están cerca, gran pausa y temblor
-// hoyo en el suelo que deja un golpe fuerte: se queda mientras la heroína siga cerca y se cierra cuando se aleja
-function pit(x, r) { for (const d of decals) if (d.pit && d.out === undefined && Math.abs(d.x - x) < (d.r + r) * .7) { d.out = d.t; } decals.push({ pit: 1, x, t: 0, dur: 1e9, r, seed: Math.random() * 99 }); let n = 0; for (let i = decals.length - 1; i >= 0; i--) if (decals[i].pit && decals[i].out === undefined && ++n > 3) decals[i].out = decals[i].t; }
+// hoyo en el suelo que deja un golpe fuerte: se queda todo el acto (como mucho 14; un golpe encima de otro lo reemplaza)
+function pit(x, r) { for (const d of decals) if (d.pit && d.out === undefined && Math.abs(d.x - x) < (d.r + r) * .7) { d.out = d.t; } decals.push({ pit: 1, x, t: 0, dur: 1e9, r, seed: Math.random() * 99 }); let n = 0; for (let i = decals.length - 1; i >= 0; i--) if (decals[i].pit && decals[i].out === undefined && ++n > 14) decals[i].out = decals[i].t; }
 function crater(e) {
   const x = e.x; e.slam = 0; G.hitstop = Math.max(G.hitstop, .09); G.shake = Math.max(G.shake, 19); sfx.crater();
   dust(x - 22, GY, 9, 560, -1, 1.6); dust(x + 22, GY, 9, 560, 1, 1.6); leaves(x, GY, 26, 580); sparks(x, GY - 8, 16, '#ffe2a0', 640);
   addFx({ type: 'ring', x, y: GY - 4, r0: 18, r1: 220, col: '255,226,160', dur: .36, lw: 9, flat: .26 }); addFx({ type: 'ring', x, y: GY - 4, r0: 8, r1: 124, col: '255,255,255', dur: .22, lw: 5, flat: .26 }); addFx({ type: 'flare', x, y: GY - 14, col: '255,236,190', dur: .24, s: 170 });
-  decals.push({ x, t: 0, dur: 3.4, r: 98, seed: Math.random() * 99 }); if (decals.length > 8) decals.shift();
+  decals.push({ x, t: 0, dur: 3.4, r: 98, seed: Math.random() * 99 });
   pop(x, GY - 178, 'ESTRELLADO', '#ffd070', 20, 1);
   if (!e.dead) { const d = Math.round(14 * P.dmgMul); e.hp -= d; e.flash = .12; pop(x + 10, GY - 128, '' + d, '#ffe070', 30); P.combo++; P.comboT = 2.4; P.best = Math.max(P.best, P.combo); if (e.hp <= 0) kill(e); }
   for (const q of enemies) if (q !== e && !q.dead && q.spawnT <= 0 && !(q.carry > 0) && Math.abs(q.x - x) < 185 && q.y > GY - 70) strike(q, 10, { noBack: 1, fury: 1, hx: q.x, hy: GY - 50, far: 240, dirX: Math.sign(q.x - x) || 1, hs: 0, sh: 0 });
@@ -659,7 +659,7 @@ function stepPlay(rdt) {
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.dur);
   for (const p of parts) { p.life -= dt; p.vy += (p.g || 0) * dt; if (p.drag) { p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * .4 * dt; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.rot !== undefined) p.rot += p.vr * dt; if (p.type === 'leaf' && p.y > GY + 6 && p.vy > 0) { p.y = GY + 6; p.vy = 0; p.vx *= .5; p.vr = 0; } else if (p.type === 'spark' && p.y > GY + 4 && p.vy > 0) { p.y = GY + 4; p.vy *= -.38; p.vx *= .55; } } parts = parts.filter(p => p.life > 0); if (parts.length > 700) parts.splice(0, parts.length - 700); VFX.nDust = 0; for (const p of parts) if (p.type === 'dust') VFX.nDust++;
   for (const t of texts) { t.t += rdt; t.y += t.vy * rdt; t.vy *= 1 - 2.5 * rdt; } texts = texts.filter(t => t.t < (t.label ? 1.1 : .8));
-  for (const d of decals) { d.t += dt; if (d.pit) { if (d.out === undefined && Math.abs(P.x - d.x) > d.r + 150) d.out = d.t; if (d.out !== undefined) d.dur = d.out + .8; } } if (decals.length) decals = decals.filter(d => d.t < d.dur);
+  for (const d of decals) { d.t += dt; if (d.pit && d.out !== undefined) d.dur = d.out + .8; } if (decals.length) decals = decals.filter(d => d.t < d.dur);
   // cámara: la mirada hacia delante se desliza (no salta al girarse) y el seguimiento es exponencial
   G.look = (G.look || 0) + (P.face * 90 - (G.look || 0)) * (1 - Math.exp(-dt * 3.4));
   const a = G.lock ? G.lock[0] : 0, b = (G.lock ? G.lock[1] : G.L) - W; let tx = P.x - W / 2 + G.look; if (boss && boss.st !== 'dead') tx = lerp(tx, (P.x + boss.x) / 2 - W / 2, .45);

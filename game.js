@@ -629,7 +629,7 @@ function startAct(i, atBoss) {
   G.cam = clamp(P.x - 500, 0, G.L - W); initAmb(); initChains(); G.mode = 'play'; setMusic('explore', i); G.banner = { t: 0, title: TH.title, sub: TH.sub }; G.hintT = i === 0 && !atBoss ? 20 : 0; if (P.wlNew) { P.wlNew = false; G.learn = { t: 0, w: P.wl }; } snap();
 }
 // ilustraciones de la historia (pintadas por Gemini), una por pantalla de acto
-const STIMG = {}; for (const [k, f] of [['ACTO I', 'story1.jpg']]) { const im = new Image(); im.src = f; STIMG[k] = im; }
+const STIMG = {}; for (const [k, f] of [['ACTO I', 'story1.jpg'], ['ACTO II', 'story2.jpg'], ['ACTO III', 'story3.jpg']]) { const im = new Image(); im.src = f; STIMG[k] = im; }
 function showStory(lines, next, theme, head) { if (theme !== undefined) { TH = buildTheme(theme); initAmb(); } G.story = { lines, i: 0, ch: 0, next, head }; G.mode = 'story'; setMusic('story', theme); KP.ANY = undefined; }
 function bossDefeated(k) {
   if (k === 0) P.skills[1] = true; if (k === 1) P.skills[2] = true; if (k < 2 && P.wl < k + 2) { P.wl = k + 2; P.wlNew = true; } setMusic('explore', k);

@@ -547,3 +547,15 @@ function drawWisp(ctx, e, th, t) {
   ctx.fillStyle = '#12080c'; ctx.beginPath(); ctx.ellipse(5, -5, 4.5, 5.5, .3, 0, TAU); ctx.fill(); ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(5.5, -5, 2, 0, TAU); ctx.fill();
   ctx.restore();
 }
+
+/* ---------- grifo (montura entre el acto II y el III). drawGriffin(ctx, x, y, face, flap, t): (x, y) = punto del suelo bajo el cuerpo; face = 1 mira a la derecha;
+   flap = 0 alas plegadas (posado) .. 1 aleteo completo en vuelo; t = tiempo en s. El lomo donde se sienta la jinete queda en (x - 10*face, y - 150). ---------- */
+const GRIFO = { body: new Image(), wing: new Image(), ok: 0 }; for (const k of ['body', 'wing']) { GRIFO[k].onload = () => GRIFO.ok++; GRIFO[k].src = 'grifo_' + k + '.png'; }
+function drawGriffin(ctx, x, y, face, flap, t) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1); const wa = flap > .02 ? Math.sin(t * 7) * .7 * flap - .25 * flap : 0;
+  if (GRIFO.ok >= 2) { ctx.save(); ctx.translate(-20, -150); ctx.rotate(wa - .1); ctx.globalAlpha *= .8; ctx.drawImage(GRIFO.wing, -250, -210, 280, 230); ctx.restore(); ctx.drawImage(GRIFO.body, -190, -250, 380, 260); ctx.save(); ctx.translate(-10, -150); ctx.rotate(wa); ctx.drawImage(GRIFO.wing, -250, -210, 280, 230); ctx.restore(); }
+  else {   // respaldo dibujado por código mientras no carga la imagen
+    ctx.fillStyle = '#6b4a2a'; ctx.beginPath(); ctx.ellipse(0, -110, 120, 52, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#e8dcc0'; ctx.beginPath(); ctx.ellipse(120, -170, 44, 38, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#d9a030'; ctx.beginPath(); ctx.moveTo(150, -178); ctx.lineTo(196, -160); ctx.lineTo(150, -150); ctx.fill();
+    ctx.fillStyle = '#4a3220'; for (const lx of [-70, -40, 60, 90]) ctx.fillRect(lx, -70, 16, 70); ctx.save(); ctx.translate(-10, -150); ctx.rotate(wa); ctx.fillStyle = '#8a6a44'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-220, -150); ctx.lineTo(-240, -40); ctx.lineTo(-120, 10); ctx.fill(); ctx.restore(); }
+  ctx.restore();
+}

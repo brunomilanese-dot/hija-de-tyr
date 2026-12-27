@@ -195,7 +195,7 @@ function runBody(p) {
 function spRunH(p) {
   const { ph, c1, c2, b, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1);
   const S = sp(Object.assign(o, { tw: -.18 - .32 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
-    two: 0, nx: -5 - 2.2 * c2 + .6 * v2, ny: 28 + 1.5 * Math.cos((ph - .26) * 2 * TAU), bx: h[0], by: h[1] + 3, op: .35 }));
+    two: 0, nx: 5 - 3 * c2 + .6 * v2, ny: 21 + 2 * Math.cos((ph - .26) * 2 * TAU), bx: h[0], by: h[1] + 1, op: .35 }));   // la mano del espadón va por delante de la cadera con el codo flexionado (con el torso inclinado, más atrás quedaba el brazo estirado como un palo)
   spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += (.08 + .03 * v2) * k * k; return S;
 }
 function spRunL(p) {

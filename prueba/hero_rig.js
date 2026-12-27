@@ -184,18 +184,18 @@ function runFoot(ph) {
 }
 /* brazo en péndulo desde el hombro: k = -1 atrás · +1 adelante; el codo (~90°) se cierra al ir adelante y se abre atrás. Devuelve la mano relativa al hombro */
 /* braceo de carrera: el codo pasa por detrás del torso en el retroceso (más abierto) y sube flexionado al frente, como al correr de verdad */
-function armSw(k, kl, amp) { const a = -.85 + .7 * amp * k, e = a + 1.45 + .25 * k + .15 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
+function armSw(k, kl, amp) { const a = -.12 + .66 * amp * k, e = a + 1.5 + .3 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
 /* tronco: cae hacia delante desde el tobillo (más al arrancar), cede en cada apoyo y se recupera con retraso de pelvis a cabeza; hombros contra caderas.
    Pequeñas variaciones lentas que no se repiten: ningún paso es igual al anterior */
 function runBody(p) {
   const ph = p.runT * 13 / TAU, t = p.time, wv = (l, n) => Math.cos((ph - l) * n * TAU), v1 = Math.sin(t * 1.31) * .6 + Math.sin(t * 2.17 + 1) * .4, v2 = Math.sin(t * 1.73 + 2) * .6 + Math.sin(t * .83) * .4, go = 1 - sst(.05, .55, p.st_t);
   const n = runFoot(ph), f = runFoot(ph + .5); n[1] *= 1 + .07 * v1; f[1] *= 1 - .07 * v2;
-  return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .6 + .1 * go + .03 * wv(.27, 2) + .016 * v1, bd: .1 + .05 * wv(.31, 2), nk: -.1 - .05 * go - .06 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
+  return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .5 + .1 * go + .03 * wv(.27, 2) + .016 * v1, bd: .1 + .05 * wv(.31, 2), nk: -.1 - .05 * go - .06 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
 }
 function spRunH(p) {
   const { ph, c1, c2, b, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1);
   const S = sp(Object.assign(o, { tw: -.18 - .32 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
-    two: 0, nx: -15 - 5 * c2 + .6 * v2, ny: 15 + 2.5 * c1, bx: h[0], by: h[1] + 1, op: .35 }));   // la mano del espadón va pegada a la cadera con el codo flexionado hacia atrás: el mango no se cruza por delante del pecho
+    two: 0, nx: -3 - 2.2 * c2 + .6 * v2, ny: 22 + 1.5 * Math.cos((ph - .26) * 2 * TAU), bx: h[0], by: h[1], op: .35 }));
   spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += (.08 + .03 * v2) * k * k; return S;
 }
 function spRunL(p) {

@@ -174,9 +174,16 @@ Object.assign(sfx, {
   // fuego fatuo: núcleo FM que cae de tono con una llamarada
   orb() { if (!this.ok()) return; const t = AU.ctx.currentTime; nz(t, [[0, 350], [.09, 2200]], 9, [[.08, .3], [.12, .001]]); os('sine', t + .06, [[0, 880], [.37, 240]], [[.012, .32], [.37, .001]], { fm: [310, [[0, 450], [.37, 40]]], send: 1 }); nz(t + .06, [[0, 1100], [.34, 300]], 2.5, [[.01, .4], [.34, .001]]); },
   // cuervo: graznido áspero con dos formantes, y el silbido del picado
-  caw() { if (!this.ok()) return; const t = AU.ctx.currentTime; for (const [f0, f1, v] of [[1150, 900, .5], [2300, 1750, .32]]) os('sawtooth', t, [[0, 390], [.05, 430], [.3, 270]], [[.02, v], [.18, v * .7], [.32, .001]], { fm: [38, [[0, 35], [.3, 35]]], fx: [['bandpass', [[0, f0], [.3, f1]], 5.5]] }); nz(t, [[0, 2000]], 2, [[.02, .14], [.3, .001]]); },
+  // cuervo: dos graznidos graves y roncos ("kraa-kraa"), más bajos y cortos que antes para que no chillen
+  caw() { if (!this.ok()) return; const t = AU.ctx.currentTime; for (const d of [0, .2]) { for (const [f0, f1, v] of [[820, 640, .26], [1500, 1150, .14]]) os('sawtooth', t + d, [[0, 250], [.03, 285], [.16, 185]], [[.012, v], [.09, v * .8], [.17, .001]], { fm: [57, [[0, 60], [.16, 45]]], fx: [['bandpass', [[0, f0], [.16, f1]], 4]] }); nz(t + d, [[0, 1200], [.16, 800]], 1.4, [[.012, .1], [.17, .001]]); } },
   dive() { if (!this.ok()) return; const t = AU.ctx.currentTime; nz(t, [[0, 2800], [.45, 450]], 4, [[.2, .55], [.45, .001]]); for (let i = 0; i < 3; i++) noise(t + i * .09, .04, .3, { type: 'lowpass', f: 500 }); },
   // aullido del lobo gigante: sube, se sostiene con vibrato y cae; voz grave con una octava por debajo y aliento
-  howl(low) { if (!this.ok()) return; const t = AU.ctx.currentTime, b = low ? .78 : 1, P = [[0, 135 * b], [.45, 295 * b], [1.75, 275 * b], [2.5, 155 * b]], E = v => [[.35, v], [1.6, v * .92], [2.5, .001]], vib = [4.8, [[0, .01], [.5, .5], [1.2, 9 * b], [2.4, 4 * b]]], F = [['lowpass', [[0, 650], [.5, 1150], [2.5, 520]], 2.5], ['peaking', 320, 1]];
-    os('sawtooth', t, P, E(.3), { fm: vib, fx: F, send: 1 }); os('sawtooth', t, P.map(q => [q[0], q[1] * 1.006]), E(.2), { fm: vib, fx: F, det: 9 }); os('triangle', t, P.map(q => [q[0], q[1] / 2]), E(.4), { fm: [4.8, [[0, .01], [1.2, 4.5 * b], [2.4, 2 * b]]], fx: [['lowpass', 700, 1]] }); nz(t, [[0, 550]], 3, [[.35, .12], [1.6, .1], [2.5, .001]], { send: 1 }); duck(.45, 1.9); }
+  // aullido: tono casi puro (como un lobo de verdad, no una sirena), sube despacio, se sostiene con un leve temblor y cae; un segundo lobo responde más lejos
+  howl(low) { if (!this.ok()) return; const t = AU.ctx.currentTime, b = low ? .7 : 1;
+    const voice = (t0, k, v, L) => { const P = [[0, 300 * k], [.55 * L, 560 * k], [.75 * L, 590 * k], [1.9 * L, 570 * k], [2.7 * L, 380 * k]], vib = [5.2, [[0, .01], [.8 * L, 1], [1.4 * L, 7 * k], [2.6 * L, 3 * k]]];
+      os('sine', t0, P, [[.5 * L, v], [1.9 * L, v * .85], [2.75 * L, .001]], { fm: vib, send: 1 });
+      os('triangle', t0, P, [[.6 * L, v * .45], [1.8 * L, v * .35], [2.7 * L, .001]], { fm: vib, fx: [['lowpass', [[0, 900 * k], [.7 * L, 1700 * k], [2.7 * L, 800 * k]], .8]], send: 1 });
+      os('sine', t0, P.map(([a, f]) => [a, f * 2]), [[.7 * L, v * .12], [1.7 * L, v * .08], [2.5 * L, .001]], { fm: [5.2, vib[1].map(([a, d]) => [a, d * 2])], send: 1 });
+      nz(t0, [[0, 600 * k], [.6 * L, 1150 * k], [2.7 * L, 760 * k]], 5, [[.4 * L, v * .16], [1.9 * L, v * .12], [2.7 * L, .001]], { send: 1 }); };
+    voice(t, b, .3, 1); voice(t + .7, b * .75, .1, .85); duck(.45, 2.2); },
 });

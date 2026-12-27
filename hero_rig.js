@@ -23,7 +23,7 @@ function chaikin(pts, it) { for (let n = 0; n < it; n++) { if (pts.length < 3) b
 /* ---------- armas: escala, silueta del espadón y contacto con el suelo ---------- */
 /* tinta y paleta de las piezas que pinta el rig (capa, bufanda, trenza, faldones, fajín): mismas que hero_sprites.js */
 const INK = 'rgba(24,14,38,.8)', R_GOLD = '#d0ab62', R_GOLDD = '#a68040', R_TEAL = ['#22345e', '#3f5e9a', '#7f9fd0'], R_IND = ['#3b4682', '#272e5e', '#1a1f47'];
-const SWA_L = 8 * TAU, SS = 1.3, SW_LEN = 98 * SS, SW_FAR = 17 * SS, KS = 1.15, SX_LEN = 36 * KS, SB = .74, SBW = .3;
+const SWA_L = 8 * TAU, SS = 1.04, SW_LEN = 98 * SS, SW_FAR = 17 * SS, KS = 1.15, SX_LEN = 36 * KS, SB = .74, SBW = .3;
 const edS = e => (e < 0 ? -1 : 1) * Math.max(Math.abs(e), .24);          /* giro de la hoja sobre su eje: ±1 de plano, pasa de canto (fina) entre medias */
 /* contorno del espadón en unidades del sprite (puntos del filo y del lomo), medido una vez sobre el propio sprite para que la hoja apoye exacta en el suelo */
 const SWP0 = [[34, 18], [60, 18], [92, 17], [99, 3], [90, -10], [78, -20], [40, -20]];
@@ -210,12 +210,15 @@ function spRun(p, lk) {
 }
 /* aire: sube estirada (rodilla cercana arriba, la otra pierna larga y en punta), flota en lo alto con las dos recogidas y la espalda arqueada,
    y baja buscando el suelo con la punta del pie; la losa va a una mano, de estela */
-const K_UP = sp({ hx: 0, hy: -58, ln: .1, bd: -.24, tw: -.2, frx: 5, fry: -6, pr: 1.15, flx: -9, fly: 1, pl: 1.25, nk: -.16, two: 0, nx: -15, ny: 20, bx: 25, by: 13, op: 1, sa: 2.4 });
-const K_APX = sp({ hx: 0, hy: -57, ln: .12, bd: -.28, tw: -.05, frx: 6, fry: -9, pr: 1.15, flx: -11, fly: -3, pl: 1.25, nk: -.1, two: 0, nx: -17, ny: 17, bx: 27, by: 8, op: 1, sa: 2.75 });
-const K_DN = sp({ hx: 0, hy: -57, ln: .06, bd: -.16, tw: .06, frx: 3, fry: -2, pr: .9, flx: -11, fly: -9, pl: 1.2, nk: .02, two: 0, nx: -16, ny: 15, bx: 25, by: 3, op: 1, sa: 3.05 });
+const K_UP = sp({ hx: 0, hy: -58, ln: .17, bd: -.3, tw: -.28, frx: 13, fry: -22, pr: .85, flx: -17, fly: -1, pl: 1.35, nk: -.2, two: 0, nx: -15, ny: 20, bx: 23, by: -5, op: 1, sa: 2.4 });
+const K_APX = sp({ hx: 0, hy: -57, ln: .1, bd: -.3, tw: -.05, frx: 10, fry: -19, pr: 1.05, flx: -10, fly: -11, pl: 1.3, nk: -.08, two: 0, nx: -17, ny: 17, bx: 26, by: 3, op: 1, sa: 2.75 });
+const K_DN = sp({ hx: 0, hy: -57, ln: .02, bd: -.2, tw: .1, frx: 9, fry: -5, pr: .55, flx: -15, fly: -15, pl: 1.3, nk: .06, two: 0, nx: -16, ny: 14, bx: 21, by: -8, op: 1, sa: 3.05 });
 function spAirH(p) {
   const v = clamp((p.vy || 0) / 720, -1, 1), t = p.time, S = v < 0 ? spMix(K_APX, K_UP, sst(.1, 1, -v)) : spMix(K_APX, K_DN, sst(.1, 1, v));
-  S.sq = 1 + clamp(Math.abs(p.vy || 0) / 9000, 0, .06); S.sa = Math.max(S.sa + Math.sin(t * 6) * .03, swRest(spGrip(S)[1] - Math.max(0, (GY - p.y) / HSC), S.ed, 0, 1.5, S.sl)); S.by += Math.sin(t * 5) * 1.2; S.bx += Math.cos(t * 4.3) * 1; S.frx += Math.sin(t * 4.6) * .8; S.fly += Math.cos(t * 5.2) * .8; return S;
+  S.sq = 1 + clamp(Math.abs(p.vy || 0) / 9000, 0, .06); S.sa = Math.max(S.sa + Math.sin(t * 6) * .03, swRest(spGrip(S)[1] - Math.max(0, (GY - p.y) / HSC), S.ed, 0, 1.5, S.sl)); S.by += Math.sin(t * 5) * 1.2; S.bx += Math.cos(t * 4.3) * 1; S.frx += Math.sin(t * 4.6) * .8; S.fly += Math.cos(t * 5.2) * .8;
+  /* al caer cerca del suelo estira las piernas a buscarlo: toca con los pies ya abajo (antes llegaba encogida y los pies flotaban un instante) y la sentadilla del aterrizaje hace el resto */
+  if (v > 0) { const k = sst(34, 2, Math.max(0, (GY - p.y) / HSC)) * sst(0, .25, v); S.fry = lerp(S.fry, -.5, k); S.fly = lerp(S.fly, -1.5, k); S.frx = lerp(S.frx, 12, k); S.flx = lerp(S.flx, -13, k); S.pr = lerp(S.pr, .3, k); S.pl = lerp(S.pl, .6, k); S.by = lerp(S.by, 6, k * .6); }
+  return S;
 }
 /* pasa una pose de espadón a "seax fuera" (k): las manos van a (nx,ny) y (fx,fy) relativas al hombro */
 function lightOv(S, k, nx, ny, fx, fy, ka, kb, ea, eb) {
@@ -233,7 +236,7 @@ function spDash(p, lk) {
   return lightOv(S, lk, -15, 12, 24, 8, 2.95, -.1, -1, 1);
 }
 /* guardia: clava la losa delante, de punta, y espera detrás erguida, de perfil, con la palma apoyada en el plano de la hoja */
-const guard0 = () => sp({ hx: -4, hy: -50.5, ln: .2, bd: -.17, tw: .32, frx: 16, flx: -17, pl: .5, nk: -.14, two: 0, op: 1, nx: 25, ny: 3, bx: 22, by: 22, sa: 1.62, sl: .72, ed: -1, gc: 1, lz: 1 });
+const guard0 = () => sp({ hx: -5, hy: -49.5, ln: .24, bd: -.17, tw: .32, frx: 16, flx: -23, pl: .22, nk: -.14, two: 0, op: 1, nx: 25, ny: 3, bx: 22, by: 22, sa: 1.62, sl: .72, ed: -1, gc: 1, lz: 1 });
 function spGuard(p, lk) {
   const k = 1 - sst(0, .16, p.st_t), S = alive(guard0(), p, .8);
   S.hx += 3 * k; S.hy += 2.5 * k; S.ln += .1 * k; S.nx += 1.5 * k; S.sa -= .08 * k;
@@ -602,6 +605,48 @@ function chainStep(ch, ax, ay, dt, wind, len, damp, bend) {
     if (bend && i > 1) { const z = ch[i - 2], a0 = Math.atan2(a.y - z.y, a.x - z.x); let df = Math.atan2(b.y - a.y, b.x - a.x) - a0; while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU; if (Math.abs(df) > bend) { const an = a0 + Math.sign(df) * bend; b.x = a.x + Math.cos(an) * len; b.y = a.y + Math.sin(an) * len; } }
     if (f) { const e = (b.x - ax) * f - 3.5 + i * .9; if (e > 0) b.x -= e * f * .6; } }
 }
+/* ---------- capa, bufanda y trenza de la heroína: peso y arrastre de verdad ----------
+   Las cadenas viven pegadas al cuerpo (se trasladan con su ancla) y sobre ellas actúan: la gravedad, el aire que les llega por la velocidad del cuerpo
+   (con tope: se inclinan al correr, nunca se ponen horizontales), la inercia de los acelerones del ancla (arrancar, frenar, golpear: se quedan atrás y luego alcanzan)
+   y un aleteo que viaja hacia la punta y crece con la velocidad. Paso fijo pequeño: el movimiento no depende de los cuadros por segundo.
+   [cadena, ancla, largo del tramo, gravedad, arrastre, freno, inercia x, inercia y, tope de viento (·g), doblez máx, aleteo, empuje hacia atrás (·g), plano de la espalda, pendiente del plano] */
+const HCH = [['cape', 'cape', 9.5, 1500, 2.1, 5.5, .24, .08, 1.05, .3, .05, .2, 1.5, 1.1],
+  ['scarf', 'neck', 7.5, 1350, 2.2, 3.8, .1, .05, .55, .42, .12, .1, 3.5, -.9],
+  ['hair', 'hair', 6.5, 1900, 1.25, 4.4, .22, .12, .55, .5, .03, .05, 3.5, -.9]];
+const YBT = .3;                                                 /* ancho mínimo del cuerpo a mitad de la media vuelta */
+function heroChains(p, po, wd, dt, storm, t) {
+  if (!(dt > 0)) return; dt = Math.min(dt, .05);
+  const C = p._ch || (p._ch = {}), yb = po.yb === undefined ? 1 : po.yb, sd = p.face * (yb < 0 ? -1 : 1), cs = Math.abs(yb) < 1 && !po.rot && !(po.yw > .01) ? Math.abs(yb) : 1, ns = Math.max(1, Math.ceil(dt / .0085)), h = dt / ns;
+  /* media vuelta: las cadenas giran con el cuerpo. Se pegan al eje mientras él se pone de canto, cruzan al otro lado cuando está más estrecho y se abren a su nueva espalda */
+  const pc = C.cs || 1, flip = C.sd && C.sd !== sd, r0 = flip && pc > .98 && cs > .98 ? -.72 : (flip ? -1 : 1) * clamp(cs / pc, .2, 1);
+  C.cs = cs; C.sd = sd;
+  const airX = clamp(-(p.vx || 0), -1500, 1500) - storm * 9 + Math.sin(t * 1.3) * 26 + Math.sin(t * 3.7 + 1) * 12, airY = clamp(-(p.vy || 0) * .55, -520, 420), sp = Math.min(1, Math.hypot(airX, airY) / 420);
+  for (const D of HCH) {
+    const ch = p[D[0]], an = wd[D[1]], n = ch.length, len = D[2], g = D[3], cd = D[4], dm = D[5]; if (!ch || !n) continue;
+    let S = C[D[0]]; if (!S) S = C[D[0]] = { x: ch[0].x, y: ch[0].y, vx: 0, vy: 0, ax: 0, ay: 0 };
+    let dx = an[0] - S.x, dy = an[1] - S.y; const far = Math.hypot(dx, dy) > 110;
+    for (let i = 1; i < n; i++) { const q = ch[i]; if (q.vx === undefined || far) { q.vx = q.vy = 0; } q.x += dx; q.y += dy; if (r0 !== 1) { q.x = an[0] + (q.x - an[0]) * r0; q.vx *= r0; } }
+    /* aceleración del ancla, suavizada (el vaivén de la zancada no bombea la tela) */
+    const vx = far ? 0 : dx / dt, vy = far ? 0 : dy / dt, k = 1 - Math.exp(-dt / .05);
+    S.ax += (clamp((vx - S.vx) / dt, -5200, 5200) - S.ax) * k; S.ay += (clamp((vy - S.vy) / dt, -5200, 5200) - S.ay) * k; if (far || flip) { S.ax = S.ay = 0; }
+    S.vx = vx; S.vy = vy; S.x = an[0]; S.y = an[1]; ch[0].x = an[0]; ch[0].y = an[1];
+    const wx = clamp(cd * airX, -D[8] * g, D[8] * g) - sd * D[11] * g, wy = clamp(cd * airY, -.72 * g, .5 * g), ix = clamp(S.ax, -3600, 3600) * D[6], iy = clamp(S.ay, -3000, 3000) * D[7], fl = D[10] * g * (.25 + .75 * sp), lim = D[8] * g + (.25 + D[11]) * g;
+    for (let s = 0; s < ns; s++) {
+      const tt = t - dt + (s + 1) * h;
+      for (let i = 1; i < n; i++) { const q = ch[i], u = i / (n - 1), a = ch[i - 1], tx = q.x - a.x, ty = q.y - a.y, tl = Math.hypot(tx, ty) || 1, w = fl * u * Math.sin(tt * (7 + 6 * sp) - i * 1.25 + D[2]);
+        q.vx += (clamp(wx - ix * (.35 + .65 * u), -lim, lim) - (cd + dm) * q.vx - ty / tl * w) * h; q.vy += (g + wy - iy * (.35 + .65 * u) - (cd + dm) * q.vy + tx / tl * w) * h;
+        q.px = q.x; q.py = q.y; q.x += q.vx * h; q.y += q.vy * h; }
+      for (let it = 0; it < 2; it++) for (let i = 1; i < n; i++) { const a = ch[i - 1], b = ch[i]; let ex = b.x - a.x, ey = b.y - a.y, d = Math.hypot(ex, ey) || 1; b.x = a.x + ex / d * len; b.y = a.y + ey / d * len;
+        if (i > 1) { const z = ch[i - 2], a0 = Math.atan2(a.y - z.y, a.x - z.x), df = angN(Math.atan2(b.y - a.y, b.x - a.x) - a0); if (Math.abs(df) > D[9]) { const q = a0 + Math.sign(df) * D[9]; b.x = a.x + Math.cos(q) * len; b.y = a.y + Math.sin(q) * len; } }
+        /* la espalda y la nuca son un plano: nada cruza por delante del cuerpo ni de la cara; y nada sube por encima de su ancla (salvo en la ventisca) */
+        const e = (b.x - an[0]) * sd - D[12] * cs - i * D[13] * cs; if (e > 0) b.x -= e * sd * .7;
+        const top = a.y - len * (storm ? .55 : .12); if (b.y < top) { b.y = top; const m = Math.sqrt(Math.max(0, len * len - (b.y - a.y) * (b.y - a.y))); b.x = a.x + ((b.x - a.x) * sd > 0 ? sd : -sd) * m; } }
+      for (let i = 1; i < n; i++) { const q = ch[i]; q.vx = clamp((q.x - q.px) / h, -900, 900); q.vy = clamp((q.y - q.py) / h, -900, 900); }
+    }
+    /* al cruzar de lado la cadena llega quieta: lo que la recoloca no cuenta como impulso */
+    if (flip) for (let i = 1; i < n; i++) { ch[i].vx *= .15; ch[i].vy *= .15; }
+  }
+}
 /* cinta sobre una cadena (bufanda, punta de la trenza): contorno uniforme y tonos de borde duro (sombra abajo-izquierda, brillo arriba-derecha); sin desenfoque.
    fork = 1 termina en cola de golondrina; 0 termina en punta */
 function drawTail(ctx, pts, w0, w1, cols, ol, fork) {
@@ -750,11 +795,38 @@ function heroRig(p, po) {
    se integran una sola vez por tic de juego (p.time), así que dibujar varias veces el mismo cuadro (sombras) no las mueve */
 function sashStep(p, ax, ay) {
   let S = p._sash; const mk = (n, l) => { const c = []; for (let i = 0; i < n; i++) c.push({ x: ax - p.face * i * 1.5, y: ay + i * l, px: ax - p.face * i * 1.5, py: ay + i * l }); return c; };
-  const wind = t => -(p.vx || 0) * .7 - p.face * 16 + Math.sin(t * 3.1) * 20;
+  const wind = t => clamp(-(p.vx || 0) * .13, -62, 62) - p.face * 14 + Math.sin(t * 3.1) * 12;   /* cuelgan y se echan atrás al correr, sin ponerse horizontales */
   if (!S || Math.hypot(S.a[0].x - ax, S.a[0].y - ay) > 90 || S.f !== p.face) { S = p._sash = { t: p.time, f: p.face, a: mk(5, 5.2), b: mk(4, 4.6) }; for (let i = 0; i < 26; i++) { chainStep(S.a, ax, ay, .016, wind(p.time), 5.2); chainStep(S.b, ax, ay, .016, wind(p.time) * 1.3, 4.6); } return S; }
   const dt = clamp(p.time - S.t, 0, .034); S.t = p.time;
+  /* las colas van cosidas al cinturón: viajan con él y solo se retrasan un poco (antes se quedaban atrás enteras y corrían horizontales como dos palos) */
+  if (dt > 0) for (const c of [S.a, S.b]) { const dx = (ax - c[0].x) * .88, dy = (ay - c[0].y) * .8; for (let i = 1; i < c.length; i++) { const q = c[i]; q.x += dx; q.px += dx; q.y += dy; q.py += dy; } }
   if (dt > 0) { chainStep(S.a, ax, ay, dt, wind(p.time), 5.2); chainStep(S.b, ax, ay, dt, wind(p.time + .7) * 1.3, 4.6); } else { S.a[0].x = S.b[0].x = ax; S.a[0].y = S.b[0].y = ay; }
   return S;
+}
+/* estado de la cara (p._fc): avanza una vez por tic de juego (p.time), así que dibujar varias veces el mismo cuadro no lo mueve.
+   e = párpados (0 abiertos, 1 cerrados), m = boca (0 cerrada, 1 grito), n = cabeceo extra en radianes (+ = barbilla abajo), x = cansancio (acelera y ensancha la respiración) */
+function faceStep(p) {
+  const t = p.time, st = p.state; let F = p._fc; if (!F) F = p._fc = { t, e: 0, m: 0, n: 0, nv: 0, x: 0, bp: 0, nb: t + 1.2, bt: -9, sd: 48271 };
+  const dt = clamp(t - F.t, 0, .05); if (t < F.t || F.nb > t + 9) { F.nb = t + 1; F.bt = -9; } F.t = t; if (!(dt > 0)) return F;
+  /* parpadeo: intervalos irregulares (1,6 a 5,8 s) y de vez en cuando doble */
+  if (t >= F.nb) { F.bt = t; F.sd = (F.sd * 16807 + 11) % 2147483647; const r = F.sd / 2147483647; F.nb = t + (r < .2 ? .24 : 1.6 + r * 4.2); }
+  const u = t - F.bt, bl = u < 0 || u > .19 ? 0 : u < .045 ? u / .045 : u < .085 ? 1 : 1 - (u - .085) / .105;
+  const busy = st === 'run' || st === 'atk' || st === 'dash' || st === 'hurt' || st === 'charge'; F.x = clamp(F.x + dt * (busy ? .45 : -.28), 0, 1); F.bp += dt * (2.1 + 5.2 * F.x);
+  const br = .5 + .5 * Math.sin(F.bp); let eT = 0, mT = (.1 + .32 * F.x) * br + .12 * F.x, nT = .014 * Math.sin(F.bp - .9) * (1 + F.x);
+  if (st === 'hurt') { eT = 1; mT = p.st_t < .12 ? 1 : .55; nT = -.1; }
+  else if (st === 'dead') { eT = 1; mT = .4; nT = .05; }
+  else if (st === 'guard') { eT = p.st_t < .12 ? .7 : .3; mT = 0; nT = .07; }
+  else if (st === 'charge') { eT = .32; mT = 0; nT = .06; }
+  else if (st === 'cast') { mT = .75 * sst(.08, .2, p.st_t) * (1 - sst(.34, .5, p.st_t)); nT = -.05; }
+  else if (st === 'dash') { eT = .3; mT = .12; nT = .05; }
+  else if (st === 'jump' || st === 'fall') { mT = Math.max(mT, st === 'jump' && p.st_t < .2 ? .5 : .22); nT = clamp((p.vy || 0) / 9000, -.06, .08); }
+  else if (st === 'atk') { const M = mvDef(p.atkN) || MV_DEF, hv = M.w !== 'light', q = clamp(p.st_t / (M.dur > 4 ? .4 : M.dur), 0, 1), k = sst(M.hit[0] - .16, M.hit[0], q), r = sst(M.hit[1], Math.min(1, M.hit[1] + .3), q);
+    mT = hv ? k * (1 - .45 * r) : .2 + .45 * k * (1 - .5 * r); eT = (hv ? .42 : .25) * k * (1 - r); nT = (hv ? .11 : .05) * k * (1 - .7 * r) - (hv ? .07 : .02) * (1 - k); }
+  if (p.landT > 0 && p.onG !== false && st !== 'dead') { eT = Math.max(eT, .5); mT = Math.max(mT, .45); }
+  eT = Math.max(eT, bl);
+  F.e += (eT - F.e) * (1 - Math.exp(-dt * (eT > F.e ? 70 : 24))); F.m += (mT - F.m) * (1 - Math.exp(-dt * (mT > F.m ? 38 : 11)));
+  /* cabeceo con muelle: llega con un poco de inercia y se asienta */
+  F.nv += (160 * (nT - F.n) - 17 * F.nv) * dt; F.n += F.nv * dt; return F;
 }
 function drawHero(ctx, p, po) {
   const f = p.face, HS = heroSprites(), sq = po.sq || 1, gold = p.counterT > 0;
@@ -785,7 +857,7 @@ function drawHero(ctx, p, po) {
   const upper = (A, D) => limb(HS['arm' + D], A.sx, A.sy, A.jx, A.jy, ARM1);
   const foreA = (A, D) => { limb(HS['fore' + D], A.jx, A.jy, A.wx, A.wy, ARM2); part(HS['couter' + D], A.jx, A.jy, A.cr, D ? .82 : .95, D ? .82 : .95); };
   const open = (po.op || 0) > .5 && R.two < .5 && wm < .5;
-  const handA = (A, D) => D && open ? part(HS.palmD, A.gx, A.gy, A.hr - 1.15) : part(HS['hand' + D], A.gx, A.gy, A.hr, A.hm, 1);
+  const handA = (A, D) => D && open && !(HS.handD && HS.handD.r === 4) ? part(HS.palmD, A.gx, A.gy, A.hr - 1.15) : part(HS['hand' + D], A.gx, A.gy, A.hr, A.hm, 1);
   /* rodilla: una rodillera redonda de cuero tapa el corte entre el muslo y la bota, así la pierna se dobla sin que asome el extremo del muslo */
   const knee = (Lg, D) => { const a = Math.atan2(Lg.ay - Lg.ky, Lg.ax - Lg.kx), b = Math.atan2(Lg.ky - Lg.hy, Lg.kx - Lg.hx), m = (a + b) / 2 + (Math.abs(a - b) > Math.PI ? Math.PI : 0), ox = Math.cos(m - Math.PI / 2) * 1.1, oy = Math.sin(m - Math.PI / 2) * 1.1; ctx.save(); ctx.translate(Lg.kx + ox, Lg.ky + oy); ctx.rotate(m - Math.PI / 2); ctx.scale(.74, .8);
     ctx.fillStyle = D ? '#221a1c' : '#2a1f1c'; ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 7.4, 0, 0, TAU); ctx.fill(); const g = ctx.createRadialGradient(1.6, -1.5, .5, 0, 0, 6.6); g.addColorStop(0, D ? '#5a4a4a' : '#7a5d4a'); g.addColorStop(.6, D ? '#3c3034' : '#4e3a30'); g.addColorStop(1, D ? '#2a2226' : '#33261f'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 5.7, 6.6, 0, 0, TAU); ctx.fill();
@@ -818,7 +890,14 @@ function drawHero(ctx, p, po) {
   if (g < .5 && lz > 0) sword(lz);
   ctx.save(); ctx.translate(head[0], head[1]); ctx.rotate(R.hr); ctx.scale(HEAD_SC, HEAD_SC);
   ctx.save(); ctx.translate(-10.5, 9); ctx.rotate(clamp(-lg.kx * .09 + lg.ky * .03, -.7, .7) + .15 - (R.hr - rot)); blit(ctx, HS.lock); ctx.restore();
-  blit(ctx, (p.time % 3.6 < .11 || p.state === 'hurt' || p.state === 'dead') ? HS.headB : HS.head); ctx.restore();
+  /* cara viva: la cabeza cabecea un poco desde la base del cuello (respira, acompaña la zancada y el golpe), parpadea a ratos irregulares, cierra los ojos cuando está indefensa
+     y mueve la boca (respira, jadea, grita al golpear, aprieta en guardia). Párpados y mandíbula son recortes de la propia cabeza pintada (hero_sprites.js) */
+  { const F = faceStep(p), nd = clamp(F.n + lg.ky * .022 - lg.kx * .014, -.2, .2); ctx.translate(4.2, 19); ctx.rotate(nd); ctx.translate(-4.2 + clamp(lg.kx * .1, -.8, .8), -19 + clamp(lg.ky * .12, -.9, .9));
+    if (HS.lids) { blit(ctx, HS.head); const a = ctx.globalAlpha;
+      if (F.m > .02) { ctx.globalAlpha = a * clamp(F.m / .4, 0, 1); blit(ctx, HS.jaw1); if (F.m > .4) { ctx.globalAlpha = a * clamp((F.m - .4) / .6, 0, 1); blit(ctx, HS.jaw2); } }
+      if (F.e > .02) { ctx.globalAlpha = a * clamp(F.e * 1.15, 0, 1); blit(ctx, HS.lids); } ctx.globalAlpha = a; }
+    else blit(ctx, F.e > .5 ? HS.headB : HS.head); }
+  ctx.restore();
   /* manos por delante del mango; brazo cercano por delante de todo, con su seax */
   if (fa > 0) { ctx.globalAlpha = A0 * fa; handA(aF, 'D'); ctx.globalAlpha = A0; }
   if (R.hi < 1) { ctx.globalAlpha = A0 * (1 - R.hi); upper(aN, ''); foreA(aN, ''); ctx.globalAlpha = A0; }

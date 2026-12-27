@@ -7,10 +7,13 @@ const EPAL = [
   { b: ['#150b0d', '#33201f', '#5c342a', '#a8573a'], cl: ['#1f0d13', '#4a1a24', '#7a2f30', '#a84f3c'], ms: ['#3a1a14', '#8a3a1c', '#e0782c'], gl: [255, 146, 60], mt: ['#241d20', '#4f4242', '#8a6a5c', '#d08a5a'] },
   { b: ['#1a1b33', '#3b4068', '#6d769f', '#aebbe0'], cl: ['#121a2e', '#25365a', '#42608e', '#7c9ccc'], ms: ['#8ea8d2', '#cfe0f6', '#ffffff'], gl: [140, 225, 255], mt: ['#25273c', '#545a78', '#8a94b4', '#d4e0f6'] }];
 const EBN = ['#6b5747', '#b8a285', '#e6d8ba', '#fbf4e2'];
-let _EN = null;
-function enemySprites(id) {
-  const tier = heroTier(); if (_EN && _EN.id === id && _EN.tier >= tier) return _EN;
-  const p = EPAL[id] || EPAL[0], R = [3, 3.5, 4][tier - 1], ink = id === 2 ? 'rgba(16,14,44,.82)' : 'rgba(22,9,12,.82)', S = { id, tier, p };
+let _EN = null; const _ENV = {};
+// variantes de color del draugr: k = berserker (madera quemada, paño rojo sangre, brasa roja) · l = lancero (abedul pálido, paño verde azulado)
+const EVAR = { k: { b: ['#0e0a0c', '#2a1c1e', '#4a3030', '#7a4a40'], cl: ['#2a0a0e', '#6a1418', '#a8201c', '#e0482a'], ms: ['#3a1410', '#8a2a14', '#e05a20'], gl: [255, 70, 44], mt: ['#1c1a1e', '#44424a', '#7c7a84', '#c8c8d4'] },
+  l: { b: ['#4a4a4c', '#8e8c86', '#c6c2b6', '#f0ece0'], cl: ['#0e2a2c', '#1c4c4c', '#2e7670', '#5ab0a0'], ms: ['#2c5a4a', '#4c8a6a', '#8ac89a'], gl: [150, 255, 200], mt: ['#2a3030', '#5a6464', '#94a4a0', '#d8e8e0'] } };
+function enemySprites(id, v) {
+  const tier = heroTier(); if (v) { const c = _ENV[v + id]; if (c && c.tier >= tier) return c; } else if (_EN && _EN.id === id && _EN.tier >= tier) return _EN;
+  const p = (v && EVAR[v]) || EPAL[id] || EPAL[0], R = [3, 3.5, 4][tier - 1], ink = id === 2 ? 'rgba(16,14,44,.82)' : 'rgba(22,9,12,.82)', S = { id, tier, p };
   const rnd = s => { let v = s * 9973 + 17; return () => { v = (v * 16807 + 11) % 2147483647; return v / 2147483647; }; };
   const part = (box, fn, dark, o) => heroPart(box, fn, dark, Object.assign({ res: R, ol: .62, ink, rim: .45 }, o));
   const curve = (P, n) => { const o = []; for (let i = 0; i <= n; i++) { const u = i / n * (P.length - 1), k = Math.min(P.length - 2, u | 0), f = u - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(P.length - 1, k + 2)], h = (q, r, s, t) => .5 * (2 * r + (s - q) * f + (2 * q - 5 * r + 4 * s - t) * f * f + (3 * r - q - 3 * s + t) * f * f * f); o.push([h(a[0], b[0], c[0], d[0]), h(a[1], b[1], c[1], d[1])]); } return o; };
@@ -77,6 +80,8 @@ function enemySprites(id) {
   S.rav = part([-22, -24, 50, 16], x => { for (const [P, W] of [[[[-6, -12], [-14, -20], [-19, -14], [-15, -7]], [3.2, 2.8, 1.8, .5]]]) tube(x, P, W, [p.b[0], p.b[1], p.b[2], p.b[3]], 41, 6); const d = new Path2D('M-15,-2 C-16,-13 -6,-18 4,-17 C12,-16 17,-12 24,-8 C34,-6 43,0 47,9 C40,5 30,3 20,3 C12,6 2,9 -6,7 C-12,5 -14,2 -15,-2 Z'); hcel(x, d, EBN[2], null, () => { x.fillStyle = EBN[1]; x.fill(new Path2D('M-16,-4 C-6,3 8,1 22,-1 C32,-1 42,4 48,10 L20,14 L-16,12 Z')); x.fillStyle = EBN[3]; x.fill(new Path2D('M-8,-18 C6,-20 18,-14 28,-7 C18,-10 6,-14 -6,-13 Z')); x.strokeStyle = EBN[0]; x.lineWidth = .7; for (const q of ['M18,-10 C20,-5 19,-1 16,3', 'M-10,-10 L-6,-7 L-8,-2 L-3,1', 'M24,-3 C32,-2 38,1 42,5']) x.stroke(new Path2D(q)); }); x.fillStyle = '#10070b'; x.beginPath(); x.moveTo(-2, -9); x.quadraticCurveTo(7, -9, 13, -4); x.quadraticCurveTo(8, 1, 2, -1); x.quadraticCurveTo(-2, -4, -2, -9); x.fill(); x.fillStyle = EBN[3]; x.fill(new Path2D('M-5,-11 C3,-13 11,-10 17,-4.5 C10,-8 4,-9 -3,-8.6 Z')); x.fillStyle = '#1a0c10'; x.beginPath(); x.ellipse(24, -4, 3, 1.2, .3, 0, TAU); x.fill(); crack(x, [[-4, -16], [-2, -12], [-6, -9]], .5); });
   S.beak = part([-4, -5, 40, 12], x => { hcel(x, 'M-2,-1 C8,2 20,1 33,8 C22,8 6,9 -1,5 Z', EBN[1], [[1, -3, EBN[2]]]); });
   S.vert = part([-7, -8, 7, 8], x => { claw(x, [-2, 0], [-6, -7], 1.8, EBN); claw(x, [2, 0], [6, 6], 1.6, EBN); x.fillStyle = EBN[1]; x.beginPath(); x.ellipse(0, 0, 4, 3.4, 0, 0, TAU); x.fill(); x.fillStyle = EBN[3]; x.beginPath(); x.ellipse(.8, -1, 2.2, 1.5, 0, 0, TAU); x.fill(); });
+  if (v === 'l') S.axe = part([-36, -12, 64, 12], x => { x.translate(14, 0); drawJavShape(x, 46); });   // el lancero empuña una jabalina
+  if (v) return _ENV[v + id] = S;
   return _EN = S;
 }
 function eDraw(x, s, px, py, a, sx, sy) { x.save(); x.translate(px, py); if (a) x.rotate(a); if (sx) x.scale(sx, sy || 1); x.imageSmoothingQuality = 'high'; x.drawImage(s.c, s.ox, s.oy, s.c.width / s.r, s.c.height / s.r); x.restore(); }
@@ -85,7 +90,7 @@ const eA = (x0, y0, x1, y1) => Math.atan2(-(x1 - x0), y1 - y0);   // giro de una
 const eGlow = (x, c, px, py, r, a) => { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha *= a; x.drawImage(softSprite(c), px - r, py - r, r * 2, r * 2); x.restore(); };
 
 drawDraugr = function (ctx, e, th, t) {
-  const S = enemySprites(th.id), sd = e.seed, st = e.state, air = e.air || e.lie > .3, stun = e.stun > .15 && !air, dd = e.dead ? clamp(e.t / .5, 0, 1) : 0;
+  const S = enemySprites(th.id, e.bers ? 'k' : e.spear ? 'l' : 0), sd = e.seed, st = e.state, air = e.air || e.lie > .3, stun = e.stun > .15 && !air, dd = e.dead ? clamp(e.t / .5, 0, 1) : 0;
   // fase del paso según lo que avanza de verdad: los pies no patinan
   if (e._lx === undefined) { e._lx = e.x; e._ph = sd; e._w = 0; } const mv = (e.x - e._lx) * e.face; if (Math.abs(mv) < 40) e._ph += mv / 74; e._w += ((st === 'walk' && Math.abs(mv) > .15 ? 1 : 0) - e._w) * .16; if (e._ft !== t) { e._ft = t; e._lx = e.x; }
   const w = e._w, ph = e._ph, sT = Math.sin(t * 1.9 + sd), bob = Math.cos(ph * 2 * TAU) * 2 * w;
@@ -114,8 +119,8 @@ drawDraugr = function (ctx, e, th, t) {
   if (st === 'wind' || st === 'swing') eGlow(ctx, gl, 34, 10, 16, .35); ctx.restore();
   // brazo del hacha y estela del golpe
   const s = T(6, -68), hx = s[0] + Math.cos(K[1]) * 37 + Math.cos(K[2]) * 38, hy = s[1] + Math.sin(K[1]) * 37 + Math.sin(K[2]) * 38;
-  if (st === 'swing' || (st === 'rec' && e.t < .12)) { const a = st === 'swing' ? 1 : 1 - e.t / .12, a1 = K[3] - .1, a0 = lerp(a1, -2.5, st === 'swing' ? .85 : .35); ctx.save(); for (const [r, wd, c] of [[108, 34, `rgba(${S.p.gl},${.4 * a})`], [110, 10, `rgba(255,248,225,${.85 * a})`]]) { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i <= 18; i++) { const q = lerp(a0, a1, i / 18); ctx.lineTo(s[0] + Math.cos(q) * r, s[1] + 6 + Math.sin(q) * r); } for (let i = 18; i >= 0; i--) { const k = i / 18, q = lerp(a0, a1, k), rr = r - wd * Math.sin(Math.PI * Math.pow(k, 1.6)); ctx.lineTo(s[0] + Math.cos(q) * rr, s[1] + 6 + Math.sin(q) * rr); } ctx.fill(); } ctx.restore(); }
-  eDraw(ctx, S.axe, hx, hy, K[3]); if (st === 'wind') { const k = clamp(e.t / .46, 0, 1); eGlow(ctx, gl, hx + Math.cos(K[3]) * 48, hy + Math.sin(K[3]) * 48, 16 + 20 * k, .8 * k); } arm(S.n, s, K[1], K[2]); eDraw(ctx, S.fist, hx, hy, K[3]);
+  if (!e.spear && (st === 'swing' || (st === 'rec' && e.t < .12))) { const a = st === 'swing' ? 1 : 1 - e.t / .12, a1 = K[3] - .1, a0 = lerp(a1, -2.5, st === 'swing' ? .85 : .35); ctx.save(); for (const [r, wd, c] of [[108, 34, `rgba(${S.p.gl},${.4 * a})`], [110, 10, `rgba(255,248,225,${.85 * a})`]]) { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i <= 18; i++) { const q = lerp(a0, a1, i / 18); ctx.lineTo(s[0] + Math.cos(q) * r, s[1] + 6 + Math.sin(q) * r); } for (let i = 18; i >= 0; i--) { const k = i / 18, q = lerp(a0, a1, k), rr = r - wd * Math.sin(Math.PI * Math.pow(k, 1.6)); ctx.lineTo(s[0] + Math.cos(q) * rr, s[1] + 6 + Math.sin(q) * rr); } ctx.fill(); } ctx.restore(); }
+  if (!(e.spear && e.thr && (st === 'swing' || st === 'rec'))) eDraw(ctx, S.axe, hx, hy, K[3]); if (st === 'wind') { const k = clamp(e.t / .46, 0, 1); eGlow(ctx, gl, hx + Math.cos(K[3]) * 48, hy + Math.sin(K[3]) * 48, 16 + 20 * k, .8 * k); } arm(S.n, s, K[1], K[2]); eDraw(ctx, S.fist, hx, hy, K[3]);
   if (e.stun > .4) { ctx.strokeStyle = 'rgba(70,236,214,.85)'; ctx.lineWidth = 2.4; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(4, -46 - i * 28, 34, 7, Math.sin(t * 5 + i) * .15, 0, TAU); ctx.stroke(); } }
   ctx.restore();
 };
@@ -237,3 +242,29 @@ function drawTotem(ctx, e, th, t) {
   if (dmg > .15) { ctx.strokeStyle = 'rgba(8,6,12,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-22, -120); ctx.lineTo(-8, -96); ctx.lineTo(-16, -78); if (dmg > .45) { ctx.lineTo(-2, -60); ctx.lineTo(-12, -36); ctx.moveTo(26, -90); ctx.lineTo(12, -72); ctx.lineTo(20, -50); } if (dmg > .75) { ctx.lineTo(6, -30); ctx.lineTo(14, -6); ctx.moveTo(-8, -96); ctx.lineTo(14, -110); } ctx.stroke(); }
   ctx.restore();
 }
+
+/* ---------- lobezno: cría de la manada del lobo del acto; usa la misma piel pintada que su jefe, en pequeño ---------- */
+function drawPup(ctx, e, th, t) {
+  const p = e._pp || (e._pp = { crouch: 0, pitch: 0, headA: 0, jaw: 0, tailA: 0, pawLift: 0, air: 0, stretch: 0, down: 0 });
+  const w = e.state === 'wind', s = e.state === 'swing', u = s ? clamp(e.t / .34, 0, 1) : 0, st = e.stun > .1;
+  const tg = { crouch: w ? .9 : st ? .5 : 0, pitch: s ? lerp(-.3, .25, u) : w ? .08 : 0, headA: w ? .3 : s ? -.25 : st ? .35 : Math.sin(t * 3 + e.seed) * .05, jaw: w ? .3 : s ? 1 : 0, tailA: w ? -.3 : 0, pawLift: 0, air: s ? 1 : 0, stretch: s ? 1 : 0, down: 0 };
+  for (const k in tg) p[k] += (tg[k] - p[k]) * .35;
+  const rise = clamp(e.spawnT / .6, 0, 1), hop = Math.sin(u * Math.PI) * 44;
+  ctx.save(); ctx.globalAlpha *= e.dead ? clamp(1 - e.t / .5, 0, 1) : 1 - rise * .7;
+  drawWolf(ctx, { kind: e.wk || 0, S: .36, x: e.x, y: e.y - hop + rise * 40, face: e.face, groundY: e.y, moving: e.state === 'walk' && !st, walk: t * 15 + e.seed * 3, pose: p, eyeFlash: w ? 1 : 0, eyeCol: '#ff5a4a' }, t);
+  ctx.restore();
+}
+/* ---------- berserker: draugr de madera quemada y paño rojo; más grande, rápido y pega dos veces ---------- */
+function drawBerserk(ctx, e, th, t) {
+  ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1.17, 1.17); ctx.translate(-e.x, -e.y);
+  if (!(e.spawnT > 0) && !e.dead) eGlow(ctx, [255, 60, 30], e.x, e.y - 8, 70, .28 + .12 * Math.sin(t * 7 + e.seed) + (e.state === 'wind' ? .3 : 0));
+  drawDraugr(ctx, e, th, t); ctx.restore();
+}
+/* ---------- lancero: draugr pálido de abedul con haz de jabalinas a la espalda; guarda distancia y lanza ---------- */
+function drawJavShape(ctx, len) { ctx.strokeStyle = '#0d0608'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len * .6, 0); ctx.stroke(); ctx.strokeStyle = '#b89468'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len * .6, 0); ctx.stroke();
+  ctx.fillStyle = '#e9eef2'; ctx.strokeStyle = '#0d0608'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(len, 0); ctx.lineTo(len * .55, -6); ctx.lineTo(len * .62, 0); ctx.lineTo(len * .55, 6); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.strokeStyle = '#7fd8f0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-len * .8, -4); ctx.lineTo(-len * .95, -9); ctx.moveTo(-len * .8, 4); ctx.lineTo(-len * .95, 9); ctx.stroke(); }
+function drawLancer(ctx, e, th, t) {
+  if (!(e.spawnT > 0) && !e.air && !(e.lie > .3)) { ctx.save(); if (e.dead) ctx.globalAlpha *= clamp(1 - e.t / .5, 0, 1); ctx.translate(e.x, e.y); ctx.scale(e.face * 1.03, 1.03); for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(-24 - i * 5, -112); ctx.rotate(-1.3 - i * .1); drawJavShape(ctx, 50); ctx.restore(); } ctx.restore(); }
+  drawDraugr(ctx, e, th, t);
+}
+function drawJav(ctx, p) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(-110, 0, 30, 0); g.addColorStop(0, 'rgba(140,220,255,0)'); g.addColorStop(1, p.ref ? 'rgba(255,230,150,.5)' : 'rgba(140,220,255,.4)'); ctx.fillStyle = g; ctx.fillRect(-110, -4, 140, 8); ctx.globalCompositeOperation = 'source-over'; drawJavShape(ctx, 46); ctx.restore(); }

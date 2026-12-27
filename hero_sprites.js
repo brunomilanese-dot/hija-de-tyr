@@ -517,5 +517,27 @@ function heroSprites() {
   S.seax = seax(0, 0); S.seaxD = seax(0, 1); S.seaxG = seax(1, 0); S.seaxGD = seax(1, 1);
   // piel pintada (piezas recortadas de la lámina de Gemini): sustituye a la pieza vectorial del mismo nombre cuando su imagen ya cargó
   for (const k in SKIN) { const im = SKIN[k].im; if (im.complete && im.naturalWidth) { const c = mk(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); S[k] = { c, ox: SKIN[k].o[0], oy: SKIN[k].o[1], r: 4 }; } }
+  if (S.head && S.head.r === 4 && S.headB && S.headB.r === 4 && S.head.c.width === S.headB.c.width) heroFaceParts(S, mk);
   return _HERO = S;
+}
+/* cara viva a partir de la cabeza pintada (sin tocar píxeles sueltos: solo recortes, máscaras suaves y tiras desplazadas, así sirve también abierta desde archivo):
+   lids = los párpados cerrados de headB recortados con borde difuminado (se funden sobre la cabeza: parpadeo, ojos entornados o cerrados);
+   jaw1 / jaw2 = la mandíbula de la propia pintura bajada un poco / del todo, girando desde la articulación junto a la oreja: el labio inferior y el mentón bajan,
+   la mejilla se estira, y el hueco entre los labios se pinta oscuro con el filo de los dientes de arriba */
+function heroFaceParts(S, mk) {
+  const H = S.head.c, w = H.width, h = H.height, o = { ox: S.head.ox, oy: S.head.oy, r: 4 }, cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  const soft = (x, cx, cy, rx, ry, k) => { x.save(); x.globalCompositeOperation = 'destination-in'; x.translate(cx, cy); x.scale(1, ry / rx); const g = x.createRadialGradient(0, 0, rx * k, 0, 0, rx); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-rx * 2, -rx * 2, rx * 4, rx * 4); x.restore(); };
+  { const c = mk(w, h), x = c.getContext('2d'); x.drawImage(S.headB.c, 0, 0); soft(x, 148.5, 114, 15, 8.5, .55); S.lids = Object.assign({ c }, o); }
+  const jaw = d => { const c = mk(w, h), x = c.getContext('2d'); x.drawImage(H, 0, 0);
+    for (let sx = 126; sx < 167; sx++) { const dy = d * Math.pow(cl((sx - 126) / 27, 0, 1), 1.4); if (dy < .04) continue;
+      const ly = sx >= 148.5 ? 141.8 - (sx - 148.5) * .19 : 141.8 + (148.5 - sx) * .2, mo = cl((sx - 148.5) / 5, 0, 1), g = dy * mo * mo * (3 - 2 * mo), y1 = 164, y2 = 184;
+      /* el hueco de la boca solo se pinta donde ya había cara (source-atop): no asoma por delante de los labios */
+      x.globalCompositeOperation = 'source-atop';
+      if (g > .05) { const q = x.createLinearGradient(0, ly - .6, 0, ly + g + .6); q.addColorStop(0, '#6b2f2c'); q.addColorStop(.35, '#35120f'); q.addColorStop(1, '#4a1c1b'); x.fillStyle = q; x.fillRect(sx, ly - .6, 1, g + 1.4);
+        if (g > 2 && sx >= 152 && sx < 157) { x.fillStyle = sx < 153 ? 'rgba(232,220,206,.55)' : '#ece0d2'; x.fillRect(sx, ly - .2, 1, Math.min(1.2, g * .24)); } }
+      x.globalCompositeOperation = 'source-over'; x.clearRect(sx, ly + g + .7, 1, y2 - ly - g - .7);
+      if (sx >= 157 && g > .3) x.clearRect(sx, ly + (sx >= 158 ? .2 : .9), 1, g + .6);          /* de perfil, la boca abierta es una muesca en la silueta */
+      x.drawImage(H, sx, ly, 1, y1 - ly, sx, ly + g, 1, y1 + dy - ly - g); x.drawImage(H, sx, y1, 1, y2 - y1, sx, y1 + dy, 1, y2 - y1 - dy); }
+    soft(x, 146, 159, 36, 31, .8); return Object.assign({ c }, o); };
+  S.jaw1 = jaw(2.4); S.jaw2 = jaw(6.5);
 }

@@ -1146,6 +1146,7 @@ function drawTrail(T, off) {
   let i0 = 0; while (i0 < T.length) { let i1 = i0; while (i1 < T.length && T[i1].sg === T[i0].sg) i1++; if (i1 - i0 > 2) trailSeg(T, i0, i1, off); i0 = i1; }
 }
 function trailSeg(A, i0, i1, off) {
+  if (A[i1 - 1].kind && !A[i1 - 1].lt) return trailHeavy(A.slice(i0, i1));
   const T = A.slice(i0, i1), L = T[T.length - 1], kind = L.kind, c = kind === 2 ? '255,206,96' : kind === 1 ? '255,224,170' : '120,236,226', fade = clamp(L.life / L.l0, 0, 1), ext = .97, B = chaikin(T.map(s => s.b), 2), E = chaikin(T.map(s => [s.b[0] + (s.t[0] - s.b[0]) * ext, s.b[1] + (s.t[1] - s.b[1]) * ext]), 2), m = E.length;
   const HS = heroSprites(), sp = L.lt ? (off && HS.seaxD) || HS.seax : kind === 2 ? (HS.swordG || HS.sword) : HS.sword;
   if (sp && sp.c) for (const [gi, ga] of [[T.length - 3, .42], [T.length - 6, .34], [T.length - 9, .26], [T.length - 12, .19], [T.length - 15, .13], [T.length - 18, .08]]) { const s = T[gi]; if (s && s.h) { ctx.save(); ctx.translate(s.h[0], s.h[1]); ctx.scale(s.f * HSC * s.sc, HSC * s.sc); ctx.rotate(s.a); ctx.globalAlpha = ga * fade; blit(ctx, sp); ctx.restore(); } } ctx.globalAlpha = 1;
@@ -1155,6 +1156,24 @@ function trailSeg(A, i0, i1, off) {
     ctx.fillStyle = `rgba(${c},${al * ka})`; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.lineTo(q1[0], q1[1]); ctx.fill();
     ctx.fillStyle = `rgba(255,255,255,${al * .55})`; ctx.beginPath(); ctx.moveTo(lerp(e0[0], q0[0], .28), lerp(e0[1], q0[1], .28)); ctx.lineTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.lineTo(lerp(e1[0], q1[0], .28), lerp(e1[1], q1[1], .28)); ctx.fill(); }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = Math.floor(m * .35) + 1; i < m; i++) { const k = i / (m - 1); ctx.strokeStyle = `rgba(255,255,255,${k * k * fade})`; ctx.lineWidth = 1 + k * (kind ? 4.5 : 3); ctx.beginPath(); ctx.moveTo(E[i - 1][0], E[i - 1][1]); ctx.lineTo(E[i][0], E[i][1]); ctx.stroke(); }
+}
+// estela del espadón: UNA sola media luna afilada sobre el camino real de la punta. Sólo la deja el tramo rápido del tajo (el armado, lento, no pinta nada),
+// es ancha y brillante junto a la hoja y se afina y se apaga hacia la cola; dos copias tenues de la hoja hacen de barrido en los cuadros más rápidos
+function trailHeavy(T) {
+  const n = T.length, L = T[n - 1], c = L.kind === 2 ? '255,204,104' : '255,230,186', l0 = T[0].life / T[0].l0, W = [], AL = [];
+  ctx.save(); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'source-over';      // sin halos heredados de otros efectos (velaban media pantalla)
+  for (let i = 0; i < n; i++) { const i0 = Math.max(0, i - 3), i1 = Math.min(n - 1, i + 3), a = T[i0].t, b = T[i1].t, s = T[i], dx = s.t[0] - s.h[0], dy = s.t[1] - s.h[1], v = Math.abs((b[0] - a[0]) * dy - (b[1] - a[1]) * dx) / ((Math.hypot(dx, dy) || 1) * (i1 - i0)), lf = lerp(l0, 1, i / (n - 1));      // sólo cuenta el barrido (lo que la punta avanza de través a la hoja)
+    W.push(sst(4, 10, v) * sst(0, .22, i / (n - 1))); AL.push(Math.pow(clamp(lf, 0, 1), 1.5) * W[i]); }
+  for (let q = 0; q < 2; q++) for (let i = 1; i < n - 1; i++) { W[i] = (W[i - 1] + 2 * W[i] + W[i + 1]) / 4; AL[i] = (AL[i - 1] + 2 * AL[i] + AL[i + 1]) / 4; }
+  const E = chaikin(T.map(s => s.t), 2), Q = chaikin(T.map((s, i) => { const f = .27 * W[i] * Math.pow(clamp(lerp(l0, 1, i / (n - 1)), 0, 1), .9); return [lerp(s.t[0], s.h[0], f), lerp(s.t[1], s.h[1], f)]; }), 2), m = E.length;
+  const al = j => { const x = j / (m - 1) * (n - 1), i = Math.min(n - 2, Math.floor(x)); return lerp(AL[i], AL[i + 1], x - i); };
+  const HS = heroSprites(), sp = P.counterT > 0 ? (HS.swordG || HS.sword) : HS.sword;
+  if (sp && sp.c) for (const [gi, ga] of [[n - 4, .22], [n - 8, .11]]) { const s = T[gi]; if (s && s.h && W[gi] > .25) { ctx.save(); ctx.translate(s.h[0], s.h[1]); ctx.scale(s.f * HSC * s.sc, HSC * s.sc); ctx.rotate(s.a); ctx.globalAlpha = ga * W[gi] * clamp(L.life / L.l0, 0, 1); blit(ctx, sp); ctx.restore(); } } ctx.globalAlpha = 1;
+  for (let i = 1; i < m; i++) { const a = al(i - .5); if (a < .012) continue; const e0 = E[i - 1], e1 = E[i], q0 = Q[i - 1], q1 = Q[i];
+    ctx.fillStyle = `rgba(${c},${a * .58})`; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.lineTo(q1[0], q1[1]); ctx.fill();
+    ctx.fillStyle = `rgba(255,253,244,${a * .85})`; ctx.beginPath(); ctx.moveTo(lerp(e0[0], q0[0], .42), lerp(e0[1], q0[1], .42)); ctx.lineTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.lineTo(lerp(e1[0], q1[0], .42), lerp(e1[1], q1[1], .42)); ctx.fill(); }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = 1; i < m; i++) { const a = al(i - .5); if (a < .03) continue; ctx.beginPath(); ctx.moveTo(E[i - 1][0], E[i - 1][1]); ctx.lineTo(E[i][0], E[i][1]); ctx.strokeStyle = `rgba(255,246,220,${a * .2})`; ctx.lineWidth = 5 + 11 * a; ctx.stroke(); ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, a * 1.3)})`; ctx.lineWidth = .8 + 3.6 * a; ctx.stroke(); }
+  ctx.restore();
 }
 // forma del tajo por movimiento: [voltear en Y, giro, apertura, aplastado en Y, segundo arco cruzado]
 const ARCS = { 1: [0, .15, 1.15, 1, 0], 2: [1, .15, 1.15, 1, 0], 3: [0, 0, .5, .7, 0], 4: [0, .5, 1.1, 1, 1], 5: [0, .06, 1.45, .5, 0], 6: [0, -.12, 1.5, 1.12, 0], 7: [1, .32, 1.4, 1.1, 0], 8: [0, .05, 1.5, .62, 0], 9: [0, .2, 1.2, 1, 0], 10: [1, .2, 1.2, 1, 0], 11: [0, 0, 1.3, 1, 1], 13: [0, .12, 1.5, .8, 0], 14: [0, -.3, 1.25, .9, 0], 15: [0, .62, 1.55, 1.15, 0], 16: [0, .1, 1.5, .5, 0], 17: [0, -.12, 1.5, 1.15, 0], 18: [0, 0, .5, .6, 0] };

@@ -278,6 +278,21 @@ function spDead(p, lk) {
 const LAMB = 7.13;                                             /* game.js frena el impulso del golpe con vx *= .0008^dt */
 const mvUL = M => M.w === 'light' ? 0 : Math.max(0, (M.hit[0] * M.dur - .1) / M.dur);       /* los pesados dan el paso .1 s antes de la ventana */
 const air0 = () => sp({ hx: 0, hy: -56, ln: .22, bd: -.2, tw: .15, frx: 14, fry: -24, flx: -12, fly: -12, two: 0, wm: 1, nx: 16, ny: 9, ka: -.5, bx: -12, by: 14, kb: 2.6, eb: -1, sa: 2.45 });
+/* constructor del golpe vertical (6 y 17; 106 = saliendo con la losa delante) */
+const mvH2 = front => function (h0, h1, M, D) {
+  const A = front ? sp(null, mvEnd(5)) : stance0(), R0 = angN(A.sa), t1 = h0 * .4, tm = h0 * (front ? .55 : .62), tk = h0 * .7, t2 = h0 * .83, tq = h0 * .885, tV = h0 * .955, ti = lerp(h0, h1, .55), tb = lerp(ti, 1, .25), te = lerp(ti, 1, .55), uL = mvUL(M), tN = lerp(h0, ti, .7), th = lerp(h0, ti, .5);
+  const fx = front ? A.frx - 13 : 11;
+  const W1 = front ? sp({ hx: 7, hy: -48, ln: .32, bd: -.22, tw: .15, flx: lerp(A.flx, fx - 21, .55), fly: -5, pl: .8, nk: -.25 }, A) : sp({ hx: -5, hy: -44, ln: .55, bd: -.2, tw: -.38, flx: -34, fly: -2, nk: -.25 }, A);
+  const W2 = sp({ hx: fx - 12, hy: -58.5, ln: -.14, bd: -.3, tw: -.3, frx: fx, fry: 0, pr: .75, flx: fx - 20, fly: 0, pl: .75, nk: -.38, sq: 1.04, en: -1 }, A);
+  const Dd = sp({ hx: 6, hy: -53, ln: .3, bd: -.12, tw: .2, frx: 30 + D(1) - D(tN), fry: -6, pr: 0, pl: .9, nk: -.2, en: 0, ed: 1 }, W2);
+  const I = spRest(sp({ hx: 12, hy: -41, ln: .82, bd: -.13, tw: .5, frx: 32 + D(1) - D(tN), fry: 0, pl: .9, nk: -.12, sq: .95, ed: 1, gc: 1, nx: 22, ny: 15, en: 1 }, Dd), 1); I.sa += .035;
+  const Bo = sp({ hx: 13, hy: -44.5, ln: .72, bd: -.2, nk: -.2, sq: 1.02 }, I), E = sp({ hy: -42, ln: .78, bd: -.15, sq: 1 }, I), Z = sp({ hx: 9, hy: -45.5, ln: .6, bd: -.2, nk: -.28 }, E), aI = TAU + I.sa;
+  const up = front ? [[0, TAU + R0, 1, 1, 1], [t1 * .3, TAU + R0 - .04, 1, 1, 1], [t1, 5.5, 1, 1, 1], [tm, 4.55, 1, 1, 1], [tk, 3.84, 1, 1, 0], [t2, 3.6, 1, 1, 0]] : [[0, R0, 1, -1, 0], [t1 * .45, R0 + .03, 1, -1, 0], [t1, R0 + .17, 1, -1, 0], [tm, 3.3, 1, 1, 0], [t2, 3.62, 1, 1, 0]];
+  return { B: [[0, A], [t1, W1], [t2, W2], [h0, Dd], [ti, I], [tb, Bo], [te, E], [1, Z]], PL: [[0, Math.max(uL, lerp(t1, t2, .75)), 1], [1, tN, 1]], q: ti, aMax: aI,
+    N: (front ? [[0, A.nx, A.ny], [t1, 15, 0], [tm, 5, -19]] : [[0, -2, 22], [t1, -9, 21], [tm, -12, 4]]).concat([[t2, -4, -22], [tV, 4, -24], [h0, 12, -18], [th, 22, -3], [ti, 22, 15], [1, 22, 15]]),
+    W: up.concat([[tq, 3.9, 1, 1, 0], [tV, 4.52, 1, 1, 0], [h0, 4.95, 1, 1, 1], [ti, aI, 1, 1, 1], [ti + .05, aI + .5, 1, 1, 1], [ti + .12, aI, 1, 1, 1], [1, aI, 1, 1, 1]]),
+    ED: front ? [[0, 1], [1, 1]] : [[0, -1], [t1, -1], [tm, 1], [1, 1]], LZ: (front ? [[0, 1], [tm - .008, 1], [tm + .008, 0]] : [[0, 0]]).concat([[tV - .004, 0], [tV + .012, 1], [1, 1]]), GC: [[0, 0], [h0, 0], [lerp(h0, ti, .7), 1], [1, 1]] };
+};
 const MVB = {
   /* 1 · L1: paso adelante y corte diagonal con la hoja cercana; el otro brazo se abre atrás y la pierna de atrás queda larga */
   1(h0, h1, M, D) {
@@ -313,28 +328,25 @@ const MVB = {
       KA: [[0, 0, 1], [tP, .6, 1], [.36, 0, 1], [tA, -1.2, 1], [tF, .9, 1], [tS, 1.1, 1], [1, 1.0, 1]], KB: [[0, .1, 1], [tP, 1.0, 1], [.36, Math.PI, -1], [tA, Math.PI + .1, -1], [tF, 4.1, -1], [1, 4.0, -1]],
       P(u, S) { S.yw = TAU * sst(.17, tA, u); } };
   },
-  /* 5 · H1: tajo horizontal amplio. Recoge el pie de atrás en un paso cruzado y se enrosca; la losa da la vuelta por DETRÁS de ella (punta arriba, a medio largo, tapada por el cuerpo),
-     sale delante a todo lo largo, barre, y su peso la deja caer al frente */
+  /* 5 · H1: tajo amplio. Armado: recoge el pie de atrás, carga el peso en él y se enrosca mientras la losa sube despacio por detrás hasta quedar alta sobre el hombro (pausa corta).
+     Tajo: la cadera sale primero con el paso, luego los hombros, luego los brazos y al final la hoja, que da UN solo arco continuo por encima (lenta al salir, rapidísima al cruzar
+     por delante en la ventana de golpe, frenando después); el pie de delante se planta en el impacto. Remate: el cuerpo sigue el giro, la hoja rebasa, pierde altura y descansa delante */
   5(h0, h1, M, D) {
-    const A = stance0(), R0 = A.sa, tW = h0 * .5, uL = mvUL(M), tm = lerp(h0, h1, .5), tN = lerp(h0, h1, .35), t3 = lerp(h1, 1, .45);
-    const G = sp({ hx: -4, hy: -47, ln: .42, tw: -.5, flx: -24, fly: -6, pl: .8 }, A), W = sp({ hx: -4, hy: -50, ln: .3, bd: -.24, tw: -.78, frx: 14, pr: .45, flx: 2, fly: 0, pl: .3, nk: -.26 }, A);
-    const C = sp({ hx: 6, hy: -49, ln: .36, bd: -.24, tw: .05, frx: 30 + D(1) - D(tN), fry: -5, pr: -.1, nk: -.3 }, W), F = sp({ hx: 14, hy: -44.5, ln: .5, bd: -.2, tw: .85, frx: 31 + D(1) - D(tN), fry: 0, pr: 0, pl: .9, nk: -.22 }, W);
-    const T = sp({ hx: 15, hy: -48.5, ln: .28, bd: -.27, tw: 1.0, pl: .95, nk: -.12 }, F), E = spRest(sp({ hx: 11, hy: -46, ln: .46, bd: -.2, tw: .55, pl: .7, nk: -.25, ed: 1, nx: 20, ny: 20 }, F), 1);
-    const Wk = [[0, R0, 1, -1, 0], [tW * .5, R0 + .03, 1, -1, 0]].concat(orbRows(tW, h0, Math.PI + .1, 1.78 * Math.PI, .55, .3, 5, R0, -1, 1, 0, 1), orbRows(h0, h1, 1.78 * Math.PI, 2.1 * Math.PI, .55, .3, 3, 5.6, 1, 1, 1, 1).slice(1), [[t3, TAU + .16, .92, 1, 1], [1, TAU + E.sa, 1, 1, 1]]);
-    return { B: [[0, A], [tW * .55, G], [tW, W], [h0, C], [h1, F], [t3, T], [1, E]], PL: [[0, Math.max(uL, tW), 1], [1, tN, 1]],
-      N: [[0, -2, 22], [tW, -12, 19], [lerp(tW, h0, .55), -5, 6], [h0, 14, 3], [tm, 23, 5], [h1, 25, 9], [t3, 22, 4], [1, 20, 20]], W: Wk };
+    const A = stance0(), R0 = A.sa, uL = mvUL(M), tG = h0 * .26, tW = h0 * .6, tH = h0 * .74, tV = h0 * .89, tI = lerp(h0, h1, .3), tF = lerp(h0, h1, .58), tS = lerp(h1, 1, .42), tN = h0;
+    const G = sp({ hx: -4, hy: -46, ln: .44, tw: -.45, flx: -24, fly: -6, pl: .8 }, A), W = sp({ hx: -5, hy: -49.5, ln: .2, bd: -.26, tw: -.9, frx: 14, pr: .45, flx: 0, fly: 0, pl: .15, nk: -.2 }, A);
+    const Wh = sp({ hx: -3, hy: -48.5, ln: .2, tw: -.86, frx: 18, fry: -3, pr: .3 }, W), V = sp({ hx: 3, hy: -48.5, ln: .27, bd: -.25, tw: -.45, frx: 27 + D(1) - D(tN), fry: -6, pr: -.1, pl: .45, nk: -.26 }, W);
+    const C = sp({ hx: 8, hy: -47.5, ln: .37, bd: -.22, tw: .15, frx: 31 + D(1) - D(tN), fry: -2, pr: 0, pl: .7, nk: -.3 }, W), F = sp({ hx: 14, hy: -44, ln: .53, bd: -.18, tw: .9, fry: 0, pl: .9, nk: -.24 }, C);
+    const T = sp({ hx: 16, hy: -43.5, ln: .58, bd: -.16, tw: 1.05, pl: .95, nk: -.18 }, F), S2 = sp({ hx: 13, hy: -45.5, ln: .49, bd: -.19, tw: .7, pl: .8, nk: -.23 }, F);
+    const E = spRest(sp({ hx: 11, hy: -46, ln: .46, bd: -.2, tw: .55, pl: .7, nk: -.25, ed: 1, nx: 20, ny: 20 }, F), 1), aE = TAU + E.sa;
+    return { B: [[0, A], [tG, G], [tW, W], [tH, Wh], [tV, V], [h0, C], [tI, F], [h1, T], [tS, S2], [1, E]], PL: [[0, Math.max(uL, tW), 1], [1, tN, 1]],
+      N: [[0, -2, 22], [tG, -7, 20], [tW, -13, 6], [tH, -12, 2], [tV, 0, -15], [h0, 13, -13], [tI, 24, -5], [tF, 27, 3], [h1, 26, 9], [tS, 22, 17], [1, 20, 20]],
+      W: [[0, R0, 1, -1, 0], [tG * .5, R0 + .02, 1, -1, 0], [tG, R0 + .2, 1, -1, 0], [tW, 3.72, 1, 1, 0], [tH, 3.86, 1, 1, 0], [tV, 4.45, 1, 1, 0], [h0, 5.32, 1, 1, 1], [tI, 6.3, 1, 1, 1], [tF, 6.56, 1, 1, 1], [h1, 6.69, 1, 1, 1], [tS, aE, 1, 1, 1], [1, aE, 1, 1, 1]],
+      ED: [[0, -1], [tG, -1], [tW * .85, 1], [1, 1]], LZ: [[0, 0], [tV - .012, 0], [tV + .004, 1], [1, 1]] };
   },
-  /* 6 · H2: la alza por detrás hasta la vertical creciendo de puntillas, con los pies juntos y la espalda arqueada, y la descarga cayendo en un fondo largo: queda clavada */
-  6(h0, h1, M, D) {
-    const A = stance0(), R0 = A.sa, t1 = h0 * .42, t2 = h0 * .86, ti = lerp(h0, h1, .55), tb = lerp(ti, 1, .25), te = lerp(ti, 1, .55), uL = mvUL(M), tN = lerp(h0, ti, .7);
-    const W1 = sp({ hx: -5, hy: -44, ln: .55, bd: -.2, tw: -.38, flx: -34, fly: -2, nk: -.25 }, A), W2 = sp({ hx: -1, hy: -58.5, ln: -.14, bd: -.3, tw: -.3, frx: 11, pr: .75, flx: -9, pl: .75, nk: -.38, sq: 1.04, en: -1 }, A);
-    const Dd = sp({ hx: 6, hy: -53, ln: .3, bd: -.12, tw: .2, frx: 30 + D(1) - D(tN), fry: -6, pr: 0, pl: .9, nk: -.2, en: 0 }, W2);
-    const I = spRest(sp({ hx: 12, hy: -41, ln: .82, bd: -.13, tw: .5, frx: 32 + D(1) - D(tN), fry: 0, pl: .9, nk: -.12, sq: .95, ed: 1, gc: 1, nx: 22, ny: 15, en: 1 }, Dd), 1); I.sa += .035;
-    const Bo = sp({ hx: 13, hy: -44.5, ln: .72, bd: -.2, nk: -.2, sq: 1.02 }, I), E = sp({ hy: -42, ln: .78, bd: -.15, sq: 1 }, I), Z = sp({ hx: 9, hy: -45.5, ln: .6, bd: -.2, nk: -.28 }, E);
-    return { B: [[0, A], [t1, W1], [t2, W2], [h0, Dd], [ti, I], [tb, Bo], [te, E], [1, Z]], PL: [[0, Math.max(uL, lerp(t1, t2, .75)), 1], [1, tN, 1]], q: ti,
-      N: [[0, -2, 22], [t1, -9, 20], [lerp(t1, t2, .5), -17, 6], [t2, -6, -16], [h0, 8, -2], [ti, 22, 15], [1, 22, 15]],
-      W: [[0, R0, 1, -1, 0], [t1 * .45, R0 + .04, 1, -1, 0], [t1, R0 + .3, 1, 1, 0], [t2, 4.45, 1, 1, 0], [h0, 5.15, 1, 1, .6], [ti, TAU + I.sa, 1, 1, 1], [1, TAU + I.sa, 1, 1, 1]], GC: [[0, 0], [h0, 0], [lerp(h0, ti, .7), 1], [1, 1]] };
-  },
+  /* 6 · H2: golpe vertical. Se agacha, y al crecer de puntillas con la espalda arqueada las manos suben primero y la hoja las sigue colgando por detrás (se retrasa);
+     luego la cadera cae al fondo, las manos tiran y la hoja da el latigazo por encima acelerando hasta clavarse (llega al suelo a toda velocidad y vibra). front: variante
+     para cuando la losa ya está DELANTE (tras el tajo 5): la levanta de frente hasta la vertical y la deja caer a la espalda en vez de teletransportarla atrás */
+  6: mvH2(0), 106: mvH2(1),
   /* 7 · HL: lanzador. La losa sale de atrás barriendo baja por detrás de sus piernas, asoma delante y sube de filo hasta la vertical mientras ella crece de puntillas
      con la pierna de atrás levantada (arabesco); la rueda sigue por arriba y la deja caer otra vez al arrastre */
   7(h0, h1, M, D) {
@@ -347,13 +359,15 @@ const MVB = {
   },
   /* 8 · HC: suelta la carga: salto largo con la espalda arqueada y arco enorme por encima que revienta contra el suelo */
   8(h0, h1, M, D) {
-    const A = charge0(), tW = h0 * .5, ti = lerp(h0, h1, .62), tb = lerp(ti, 1, .2), te = lerp(ti, 1, .5), tN = ti - .01, tFo = ti + .03;
+    const A = charge0(), tW = h0 * .5, tq = h0 * .8, ti = lerp(h0, h1, .62), th = lerp(h0, ti, .5), tb = lerp(ti, 1, .2), te = lerp(ti, 1, .5), tN = ti - .01, tFo = ti + .03;
     const U = sp({ hx: 0, hy: -60, ln: 0, bd: -.3, tw: -.4, frx: 15, fry: -22, pr: 0, flx: -16, fly: -7, pl: .9, nk: -.3, sq: 1.05, en: -1 }, A), Dd = sp({ hx: 9, hy: -54, ln: .4, bd: -.12, tw: .25, frx: 32, fry: -9, pr: 0, flx: -22, fly: -9, pl: .9, nk: -.15, en: 0 }, A);
     const I = spRest(sp({ hx: 15, hy: -40.5, ln: .86, bd: -.12, tw: .6, frx: 36 + D(1) - D(tN), fry: 0, pr: 0, flx: -27, fly: 0, pl: .9, nk: -.1, sq: .93, ed: 1, gc: 1, sl: 1.1, nx: 24, ny: 14, en: 1 }, A), 1); I.sa += .03;
-    const Bo = sp({ hx: 17, hy: -45, ln: .74, bd: -.22, nk: -.22, sq: 1.02 }, I), E = sp({ hy: -41.5, ln: .82, sq: 1, bd: -.14 }, I), Z = sp({ hx: 12, hy: -45.5, ln: .6, bd: -.2, nk: -.28 }, E);
-    return { B: [[0, A], [tW, U], [h0, Dd], [ti, I], [tb, Bo], [te, E], [1, Z]], PL: [[1, tN, 1], [0, tFo, 1]], q: ti,
-      N: [[0, -14, 16], [tW * .5, -20, 4], [tW, -8, -16], [h0, 9, -1], [ti, 24, 14], [1, 24, 14]],
-      W: [[0, A.sa, 1, 1, 0], [tW, 4.4, 1.08, 1, 0], [h0, 5.2, 1.1, 1, .6], [ti, TAU + I.sa, 1.1, 1, 1], [1, TAU + I.sa, 1.1, 1, 1]], GC: [[0, 0], [h0, 0], [lerp(h0, ti, .7), 1], [1, 1]] };
+    const Bo = sp({ hx: 17, hy: -45, ln: .74, bd: -.22, nk: -.22, sq: 1.02 }, I), E = sp({ hy: -41.5, ln: .82, sq: 1, bd: -.14 }, I), Z = sp({ hx: 12, hy: -45.5, ln: .6, bd: -.2, nk: -.28 }, E), aI = TAU + I.sa;
+    /* la hoja se retrasa al saltar (cede un poco hacia atrás), sube con las manos y da el latigazo acelerando hasta el suelo */
+    return { B: [[0, A], [tW, U], [h0, Dd], [ti, I], [tb, Bo], [te, E], [1, Z]], PL: [[1, tN, 1], [0, tFo, 1]], q: ti, aMax: aI,
+      N: [[0, -14, 16], [tW * .5, -20, 4], [tW, -7, -20], [tq, 3, -23], [h0, 11, -16], [th, 21, -1], [ti, 24, 14], [1, 24, 14]],
+      W: [[0, A.sa, 1, 1, 0], [tW * .32, A.sa - .08, 1.02, 1, 0], [tW, 3.78, 1.08, 1, 0], [tq, 4.4, 1.1, 1, 0], [h0, 4.82, 1.1, 1, 1], [th, 5.58, 1.1, 1, 1], [ti, aI, 1.1, 1, 1], [ti + .05, aI + .5, 1.1, 1, 1], [ti + .12, aI, 1.1, 1, 1], [1, aI, 1.1, 1, 1]],
+      LZ: [[0, 0], [lerp(tq, h0, .3) - .006, 0], [lerp(tq, h0, .3) + .008, 1], [1, 1]], GC: [[0, 0], [h0, 0], [lerp(h0, ti, .7), 1], [1, 1]] };
   },
   /* 9 · AL1 / 10 · AL2: cortes aéreos (mismas manos que L1 y L2), piernas en tijera */
   9(h0, h1) {
@@ -410,7 +424,7 @@ const MVB = {
   }
 };
 const _MV = {};
-const mvDef = n => (typeof MOVES !== 'undefined' && MOVES[n]) || null;
+const mvDef = n => (typeof MOVES !== 'undefined' && MOVES[n > 100 ? n - 100 : n]) || null;      /* 100 + n = variante de animación del movimiento n */
 const MV_DEF = { dur: .3, hit: [.25, .6], step: 0, w: 'light' };
 function mvGet(n) {
   const M = mvDef(n) || MV_DEF, hit = M.hit || MV_DEF.hit, h0 = clamp(+hit[0] || 0, .04, .9), h1 = clamp(+hit[1] || 0, h0 + .05, .98), key = [h0, h1, M.dur, M.step, M.hits, M.w].join(); let T = _MV[n];
@@ -436,6 +450,7 @@ function spMove(n, u, D, tA) {
   if (T.N) { S.nx = trk(T.N, u, 1); S.ny = trk(T.N, u, 2); }
   if (T.F) { S.bx = trk(T.F, u, 1); S.by = trk(T.F, u, 2); }
   if (T.W) { S.sa = trk(T.W, u, 1); S.sl = trk(T.W, u, 2); S.ed = trk(T.W, u, 3); S.lz = clamp(trk(T.W, u, 4), 0, 1); S.wm = 0; } else { S.ka = trk(T.KA, u, 1); S.ea = trk(T.KA, u, 2); S.kb = trk(T.KB, u, 1); S.eb = trk(T.KB, u, 2); S.wm = 1; S.two = 0; }
+  if (T.ED) S.ed = trk(T.ED, u, 1) < 0 ? -1 : 1; if (T.LZ) S.lz = clamp(trk(T.LZ, u, 1), 0, 1); if (T.aMax !== undefined && S.sa > T.aMax) S.sa = T.aMax;      /* canto y capa con sus propias claves; la hoja no rebasa el suelo */
   if (T.GC) S.gc = clamp(trk(T.GC, u, 1), 0, 1);
   if (T.P) T.P(u, S);
   /* la losa vibra al clavarse */
@@ -461,6 +476,7 @@ const plungeEnd = () => { const S = imp0(); S.hy -= 6; S.nk -= .3; S.bd -= .08; 
 function spAtk(p) {
   let n = p.atkN; if (!MVB[n] && n !== 12) n = p.onG === false ? 9 : 1;
   if (n === 12) return spPlunge(p);
+  if (n === 6 && p.swFrom !== undefined && p.swFrom < SWA_L * .5 && Math.cos(p.swFrom) > .25) n = 106;      /* la losa ya estaba delante: la alza de frente */
   const T = mvGet(n), dur = p.atkDur > 0 ? p.atkDur : T.M.dur, u = clamp(p.st_t / dur, 0, 1), S = spMove(n, u, mvDisp(p, T), p.st_t);
   if (n === 8 && p.atkK < 1) S.sl = 1 + (S.sl - 1) * clamp(p.atkK, 0, 1);      /* golpe cargado a medias: arco algo menor */
   return alive(S, p, .45 * sst(.75, 1, u) + .12);
@@ -475,15 +491,14 @@ MVB[16] = MVB[13]; MVB[17] = MVB[6]; MVB[18] = MVB[3];   /* remates tras pausa: 
 for (let n = 1; n <= 18; n++) Object.defineProperty(ATK_ARC, n, { enumerable: true, get() { if (n === 12) return [Math.PI / 2, Math.PI / 2]; const T = mvGet(n), a = spMove(n, T.h0), b = spMove(n, T.h1); return T.light ? [a.ka, b.ka] : [a.sa + a.rot, b.sa + b.rot]; } });
 
 /* ---------- qué arma lleva fuera de los golpes: sólo depende de p.lastN y p.since ---------- */
-const L_HOLD = .5, REC_T = .5, REC_N = { 5: 1, 6: 1, 8: 1, 12: 1, 15: 1 };
+const L_HOLD = .5, REC_T = .56, REC_N = { 5: 1, 6: 1, 8: 1, 12: 1, 15: 1 };
 function seaxK(p) { const M = mvDef(p.lastN); return M && M.w === 'light' && p.since < L_HOLD + .16 ? 1 - sst(L_HOLD, L_HOLD + .16, p.since) : 0; }
 /* tras un pesado que acaba con la losa delante: la desclava y la deja volver sola por DETRÁS de ella (punta arriba, tapada por el cuerpo) hasta el arrastre;
    el cuerpo acompaña el giro: se alza, se abre y vuelve a hundirse en la guardia */
 function spRecover(E, S, k) {
-  const e = sst(.04, .9, k), o = spMix(E, S, eio(sst(.05, 1, k))), ob = orb(lerp(TAU, Math.PI, e), .5, 0), a0 = angN(E.sa);
-  let a = ob[0]; if (a > .5) a -= TAU;                                                   /* de 0 hacia -PI, por arriba */
-  a = lerp(a0, a, sst(0, .22, e)); const aE = S.sa - TAU; a = lerp(a, aE, sst(.74, 1, e));
-  o.sa = a; o.sl = lerp(E.sl, 1, sst(0, .3, e)) * lerp(1, ob[1], sst(0, .22, e) * (1 - sst(.74, 1, e))); o.ed = lerp(E.ed, S.ed, sst(.46, .56, e)); o.gc = E.gc * (1 - sst(0, .2, k)); o.lz = E.lz * (1 - sst(.12, .4, e)); o.two = lerp(E.two, S.two, sst(.5, 1, k));
+  const e = sst(0, .94, k), o = spMix(E, S, eio(sst(.05, 1, k))), a0 = angN(E.sa), aE = S.sa - TAU, a = lerp(a0, aE, e), up = Math.sin(Math.PI * e);      /* un solo giro continuo: de delante, por arriba, hasta el arrastre */
+  o.sa = a; o.sl = lerp(E.sl, 1, sst(0, .3, e)) * (1 - .1 * up); o.ed = a > -2.3 ? E.ed : S.ed; o.gc = E.gc * (1 - sst(0, .2, k)); o.lz = a > -1.72 ? E.lz : 0; o.two = lerp(E.two, S.two, sst(.5, 1, k));
+  o.ny -= 15 * up; o.nx -= 3 * up;                                                         /* las manos suben con la hoja: pasa por encima del hombro, no por dentro del cuerpo */
   const h = Math.sin(Math.PI * sst(0, 1, k)); o.hy -= 5 * h; o.ln -= .2 * h; o.bd -= .08 * h; o.tw -= .35 * h; o.nk -= .08 * h; return o;
 }
 function spIdleRec(p) { const n = p.lastN, s = p.since, S = spIdleH(p); return s < REC_T && REC_N[n] && mvDef(n) ? spRecover(n === 12 ? plungeEnd() : mvEnd(n), S, s / REC_T) : S; }

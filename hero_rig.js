@@ -184,7 +184,7 @@ function runFoot(ph) {
 }
 /* brazo en péndulo desde el hombro: k = -1 atrás · +1 adelante; el codo (~90°) se cierra al ir adelante y se abre atrás. Devuelve la mano relativa al hombro */
 /* braceo de carrera: el codo pasa por detrás del torso en el retroceso (más abierto) y sube flexionado al frente, como al correr de verdad */
-function armSw(k, kl, amp) { const a = -.12 + .66 * amp * k, e = a + 1.5 + .3 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
+function armSw(k, kl, amp) { const a = .12 + .41 * amp * k + .07 * k * k, e = a + 1.4 + .35 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
 /* tronco: cae hacia delante desde el tobillo (más al arrancar), cede en cada apoyo y se recupera con retraso de pelvis a cabeza; hombros contra caderas.
    Pequeñas variaciones lentas que no se repiten: ningún paso es igual al anterior */
 function runBody(p) {
@@ -192,16 +192,27 @@ function runBody(p) {
   const n = runFoot(ph), f = runFoot(ph + .5); n[1] *= 1 + .07 * v1; f[1] *= 1 - .07 * v2;
   return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .5 + .1 * go + .03 * wv(.27, 2) + .016 * v1, bd: .1 + .05 * wv(.31, 2), nk: -.1 - .05 * go - .06 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
 }
+/* brazos de carrera en el marco del TRONCO: (X adelante, Y hacia abajo a lo largo del tronco) desde la articulación del hombro → mano relativa a sh en ejes del mundo.
+   Así hombro, brazo y antebrazo giran con la inclinación del tronco en vez de colgar a plomo del mundo. Las mismas articulaciones que usa heroRig: pt(∓5 ± 7.5·tw, 3.2 / 3.6) */
+function trArm(S, far, X, Y) {
+  const a0 = S.ln - S.bd, wx = S.hx + Math.sin(a0) * SPN, wy = S.hy - Math.cos(a0) * SPN, sh = spSh(S), a1 = Math.atan2(sh[0] - wx, wy - sh[1]), c = Math.cos(a1), s = Math.sin(a1);
+  const x = (far ? 5 - 7.5 * S.tw : -5 + 7.5 * S.tw) + X, y = (far ? 3.6 : 3.2) + Y; return [c * x - s * y, s * x + c * y];
+}
+/* cintura escapular: los hombros van adelantados con el pecho (perfil de carrera) y contra-rotan respecto de la pelvis */
+const RUN_TW = .42, RUN_TA = .27;
 function spRunH(p) {
   const { ph, c1, c2, b, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1);
-  const S = sp(Object.assign(o, { tw: -.18 - .32 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
-    two: 0, nx: -3 - 2.2 * c2 + .6 * v2, ny: 22 + 1.5 * Math.cos((ph - .26) * 2 * TAU), bx: h[0], by: h[1], op: .35 }));
+  const S = sp(Object.assign(o, { tw: RUN_TW - RUN_TA * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2], two: 0, op: .35, en: 2, ef: 2 }));
+  /* brazo del espadón: el húmero va casi paralelo al tronco, algo retrasado; codo ~75° y la mano con el mango por delante de la cadera. Cede un poco en cada apoyo */
+  const ua = -.06 - .08 * c2 + .02 * v2, fa = ua + 1.42 + .07 * Math.cos((ph - .26) * 2 * TAU), g = trArm(S, 0, 16 * Math.sin(ua) + 16.6 * Math.sin(fa) + 6 * RUN_TA * c1, 16 * Math.cos(ua) + 16.6 * Math.cos(fa)), q = trArm(S, 1, h[0], h[1]);
+  S.nx = g[0]; S.ny = g[1]; S.bx = q[0]; S.by = q[1];
   spRest(S); const k = Math.max(0, Math.sin((ph - .22) * 2 * TAU)); S.sa += (.08 + .03 * v2) * k * k; return S;
 }
 function spRunL(p) {
   const { c1, c2, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1), g = armSw(-c1, -c2, 1 + .08 * v2);
-  return sp(Object.assign(o, { tw: -.36 * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
-    two: 0, wm: 1, nx: g[0], ny: g[1], bx: h[0], by: h[1], ka: 2.35 - .35 * c2, kb: 2.35 + .35 * c2, ea: -1, eb: -1, sa: 2.45 }));
+  const S = sp(Object.assign(o, { tw: RUN_TW - RUN_TA * c1, frx: n[0], fry: n[1], pr: n[2], flx: f[0], fly: f[1], pl: f[2],
+    two: 0, wm: 1, ka: 2.35 - .35 * c2, kb: 2.35 + .35 * c2, ea: -1, eb: -1, sa: 2.45, en: 2, ef: 2 })), a = trArm(S, 0, g[0], g[1]), q = trArm(S, 1, h[0], h[1]);
+  S.nx = a[0]; S.ny = a[1]; S.bx = q[0]; S.by = q[1]; return S;
 }
 const runK = p => sst(.04, .92, clamp(Math.abs(p.vx || 0) / 390, 0, 1));
 function spRun(p, lk) {
@@ -783,13 +794,13 @@ function heroRig(p, po) {
     let sx = S[0], sy = S[1]; const ex = Wx - sx, ey = Wy - sy, d = Math.hypot(ex, ey) || 1, L = (ARM1 + ARM2) * .975;
     if (d > L) { const m = Math.min(d - L, 3.2); sx += ex / d * m; sy += ey / d * m; }
     /* codo natural: cuando la mano queda por debajo y por detrás del hombro, el codo cuelga hacia abajo en vez de asomar por encima de la espalda */
-    const hdx = (Wx - sx) / d, hdy = (Wy - sy) / d, sw2 = sw * lerp(1, clamp(hdx / .3, -1, 1), sst(-.2, .5, hdy));
+    const hdx = (Wx - sx) / d, hdy = (Wy - sy) / d, sw2 = clamp(sw, -1, 1) * lerp(1, clamp(hdx / .3, -1, 1), sst(-.2, .5, hdy) * clamp(2 - Math.abs(sw), 0, 1));   /* |en|,|ef| = 2: lado del codo explícito (carrera: lo decide el marco del tronco, no el del mundo) */
     const k = armIK(sx, sy, Wx, Wy, sw2, (-ux * .8 - fx * .6) * ARM1 * .85, (-uy * .8 - fy * .6) * ARM1 * .85), mx = (sx + Wx) / 2, my = (sy + Wy) / 2, cx = k.jx - mx - Math.sin(k.a) * .02, cy = k.jy - my + Math.cos(k.a) * .02;
     const ua = Math.atan2(k.jy - sy, k.jx - sx) - Math.PI / 2, rel = ua - a1, lift = Math.max(0, -Math.cos(rel)), up = 1.4 + lift * 1.8 - clamp(lg.y * .45, -1.4, 2);
     return { sx, sy, jx: k.jx, jy: k.jy, wx: Wx, wy: Wy, gx: G[0], gy: G[1], cr: Math.atan2(cy, cx) - Math.PI / 2, hr, hm,
       px: sx + ux * up + fx * pk * .6, py: sy + uy * up + fy * pk * .6, pr: a1 + .5 * Math.sin(rel) + clamp(lg.a * .9 - lg.x * .05, -.4, .4) };
   };
-  const aN = arm(pt(-5 + 7.5 * tw, 3.2), G1, 1, -1, clamp(po.en === undefined ? 1 : po.en, -1, 1), aNx, 'sN'), aF = arm(pt(5 - 7.5 * tw, 3.6), G2, Math.max(two, wm), 1, clamp(po.ef === undefined ? 1 : po.ef, -1, 1), aFx, 'sF');
+  const aN = arm(pt(-5 + 7.5 * tw, 3.2), G1, 1, -1, po.en === undefined ? 1 : po.en, aNx, 'sN'), aF = arm(pt(5 - 7.5 * tw, 3.6), G2, Math.max(two, wm), 1, po.ef === undefined ? 1 : po.ef, aFx, 'sF');
   /* espadón a la espalda (seax fuera): cuelga en diagonal del hombro, con la punta siempre por encima del suelo */
   const bp = pt(-9.5, -1), LB = SW_LEN * SB; let ba = Math.PI / 2 + .16 + angN(a1 - rot) + rot;
   if (!rot) { const lim = ((po.gy || 0) - 6 - bp[1]) / LB; if (lim < 1 && Math.sin(ba) > lim) ba = Math.PI - Math.asin(clamp(lim, -1, 1)); }

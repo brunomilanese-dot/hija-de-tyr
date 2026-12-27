@@ -23,7 +23,7 @@ function chaikin(pts, it) { for (let n = 0; n < it; n++) { if (pts.length < 3) b
 /* ---------- armas: escala, silueta del espadón y contacto con el suelo ---------- */
 /* tinta y paleta de las piezas que pinta el rig (capa, bufanda, trenza, faldones, fajín): mismas que hero_sprites.js */
 const INK = 'rgba(24,14,38,.8)', R_GOLD = '#d0ab62', R_GOLDD = '#a68040', R_TEAL = ['#22345e', '#3f5e9a', '#7f9fd0'], R_IND = ['#3b4682', '#272e5e', '#1a1f47'];
-const SWA_L = 8 * TAU, SS = 1.04, SW_LEN = 98 * SS, SW_FAR = 17 * SS, KS = 1.15, SX_LEN = 36 * KS, SB = .74, SBW = .3;
+const SWA_L = 8 * TAU, SS = .92, SW_LEN = 98 * SS, SW_FAR = 17 * SS, KS = 1.15, SX_LEN = 36 * KS, SB = .74, SBW = .3;
 const edS = e => (e < 0 ? -1 : 1) * Math.max(Math.abs(e), .24);          /* giro de la hoja sobre su eje: ±1 de plano, pasa de canto (fina) entre medias */
 /* contorno del espadón en unidades del sprite (puntos del filo y del lomo), medido una vez sobre el propio sprite para que la hoja apoye exacta en el suelo */
 const SWP0 = [[34, 18], [60, 18], [92, 17], [99, 3], [90, -10], [78, -20], [40, -20]];
@@ -183,13 +183,14 @@ function runFoot(ph) {
   o[1] = Math.min(0, o[1]); return o;
 }
 /* brazo en péndulo desde el hombro: k = -1 atrás · +1 adelante; el codo (~90°) se cierra al ir adelante y se abre atrás. Devuelve la mano relativa al hombro */
-function armSw(k, kl, amp) { const a = -.12 + .66 * amp * k, e = a + 1.5 + .3 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
+/* braceo de carrera: el codo pasa por detrás del torso en el retroceso (más abierto) y sube flexionado al frente, como al correr de verdad */
+function armSw(k, kl, amp) { const a = -.36 + .8 * amp * k, e = a + 1.25 + .38 * k + .2 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
 /* tronco: cae hacia delante desde el tobillo (más al arrancar), cede en cada apoyo y se recupera con retraso de pelvis a cabeza; hombros contra caderas.
    Pequeñas variaciones lentas que no se repiten: ningún paso es igual al anterior */
 function runBody(p) {
   const ph = p.runT * 13 / TAU, t = p.time, wv = (l, n) => Math.cos((ph - l) * n * TAU), v1 = Math.sin(t * 1.31) * .6 + Math.sin(t * 2.17 + 1) * .4, v2 = Math.sin(t * 1.73 + 2) * .6 + Math.sin(t * .83) * .4, go = 1 - sst(.05, .55, p.st_t);
   const n = runFoot(ph), f = runFoot(ph + .5); n[1] *= 1 + .07 * v1; f[1] *= 1 - .07 * v2;
-  return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .47 + .13 * go + .03 * wv(.27, 2) + .016 * v1, bd: .1 + .05 * wv(.31, 2), nk: -.1 - .05 * go - .06 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
+  return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .6 + .1 * go + .03 * wv(.27, 2) + .016 * v1, bd: .1 + .05 * wv(.31, 2), nk: -.1 - .05 * go - .06 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
 }
 function spRunH(p) {
   const { ph, c1, c2, b, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1);
@@ -535,7 +536,7 @@ function poFin(po) {
 }
 /* aterrizaje de gata: se hunde blanda sobre las rodillas, rebota un poco por encima y se asienta. t = segundos desde que tocó el suelo */
 function landK(t) { const x = t / .06; return x * Math.exp(1 - x) - .16 * sst(.17, .3, t) * (1 - sst(.3, .5, t)); }
-const TURN_T = .17;
+const TURN_T = .2;
 const BW = { idle: 13, run: 19, jump: 22, fall: 20, dash: 36, guard: 30, hurt: 44, cast: 30, dead: 24, charge: 17 };
 function heroPose(p) {
   let S; const st = p.state, lk = st === 'atk' || st === 'charge' ? 0 : seaxK(p); let bw = BW[st] || 18;
@@ -843,11 +844,15 @@ function faceStep(p) {
   /* cabeceo con muelle: llega con un poco de inercia y se asienta */
   F.nv += (160 * (nT - F.n) - 17 * F.nv) * dt; F.n += F.nv * dt; return F;
 }
+const HFRONT = { im: new Image(), ok: 0 }; HFRONT.im.onload = () => HFRONT.ok = 1; HFRONT.im.src = 'hero_front.png';
 function drawHero(ctx, p, po) {
   const f = p.face, HS = heroSprites(), sq = po.sq || 1, gold = p.counterT > 0;
   const A0 = p.inv > 0 && p.state !== 'dash' && p.state !== 'dead' && Math.floor(p.time * 28) % 2 ? .5 : 1;
   const R = heroRig(p, po), { hip, sh, head, hd } = po, { aN, aF, lN, lF, lg, rot, wm } = R, sw = Math.sin(p.time * 5 + p.x * .03) * 2.5 - clamp(Math.abs(p.vx) / 60, 0, 6);
   const yb = po.yb === undefined ? 1 : po.yb;
+  /* giro: en los cuadros del medio se ve de frente (lámina pintada), en vez de aplastar el perfil hasta una línea */
+  if (HFRONT.ok && p.turnT > 0 && (p.state === 'idle' || p.state === 'run')) { const q = 1 - Math.abs(Math.cos(Math.PI * (1 - clamp(p.turnT / TURN_T, 0, 1)))) / .7;
+    if (q > 0) { const h = 147, w = h * HFRONT.im.width / HFRONT.im.height; ctx.save(); ctx.translate(p.x, p.y + 2); ctx.scale(-f * (.74 + .26 * Math.min(1, q * 1.6)), 1); ctx.globalAlpha *= A0; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(HFRONT.im, -w * .56, -h, w, h); ctx.restore(); return; } }
   const local = () => { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(f * HSC * (2 - sq), HSC * sq); if (yb !== 1) { ctx.translate(hip[0], 0); ctx.scale(yb, 1); ctx.translate(-hip[0], 0); } ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = A0; };
   /* espadón: en las manos (delante de todo) o colgado a la espalda (detrás del cuerpo); el cambio es una interpolación corta entre los dos sitios */
   const g = sst(0, 1, wm), act = p.state === 'atk' || gold, gc = po.gc || 0;

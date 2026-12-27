@@ -237,7 +237,7 @@ function react(e, o) {
   if (e.type === 'draugr' && e.state === 'wind' && !e.bomb && G.act >= 1 && !o.big && !o.carry && !o.spike && !(e.stun > 0) && !isAirb(e)) { e.kb = f * 24; if (G.t - (e.armT || -9) > 1.5) { e.armT = G.t; sparks(e.x, e.y - 90, 6, '#ffb090', 300); } return; }
   if (o.stale && !e.isBoss && !isAirb(e) && !(e.down > 0)) { e.kb = f * 12;
     // desde el acto II, al que insiste con el mismo golpe le responden: contraataque rápido con embestida (hay que esquivarlo o pararlo)
-    if (G.act >= 1 && e.type === 'draugr' && !e.golem && !e.bomb && e.state === 'walk' && !(e.stun > 0) && Math.abs(e.x - P.x) < 330) { e.face = Math.sign(P.x - e.x) || 1; e.hop = 0; e.state = 'wind'; e.t = .64 - .08 * G.act - (G.act > 1 ? .26 : .34); e.lunge = 1; sfx.warn(1); }
+    if (G.act >= 1 && e.type === 'draugr' && !e.golem && !e.bomb && e.state === 'walk' && !(e.stun > 0) && Math.abs(e.x - P.x) < 330) { e.face = Math.sign(P.x - e.x) || 1; e.hop = 0; e.state = 'wind'; e.t = windT() - (G.act > 1 ? .26 : .34); e.lunge = 1; sfx.warn(1); }
     return; }   // filo cansado: el golpe hiere pero no los frena ni los empuja
   if (o.carry) {   // espiral ascendente: queda enganchado delante de ella y sube con cada impacto (lo mueve updateEnemies)
     if (!(e.carry > 0)) { e.jug = (e.jug | 0) + 1; e.rel = o.rel || 300; } e.carry = o.carry; e.stun = Math.max(st, .7); e.kb = 0; e.bnc = 0; e.slam = 0; e.hang = 0;
@@ -493,6 +493,8 @@ function explode(e) {
   for (const q of enemies) if (q !== e && !q.dead && q.spawnT <= 0 && Math.abs(q.x - x) < 170) { q.hp -= 34; q.flash = .12; q.stun = Math.max(q.stun, .5); q.kb = Math.sign(q.x - x) * 260; if (q.hp <= 0) kill(q); }
   e.hp = 0; kill(e);
 }
+// agresividad de los draugar (0..1): en el acto I sube con cada encuentro; del acto II en adelante es total. Acorta el aviso del golpe y el descanso, y los hace correr
+function windT() { return .64 - .08 * G.act - .07 * (G.ag || 0); }
 function spawnEnemy(k, x) {
   const hpM = G.act ? 1 + G.act * .35 : .85;
   if (k === 't') { const hp = 130 * hpM; enemies.push({ type: 'draugr', totem: 1, x, y: GY, face: 1, hp, max: hp, state: 'idle', t: 0, stun: 0, kb: 0, seed: Math.random() * 9, spawnT: .6, flash: 0, vy: 0, air: false, down: 0, rot: 0, vr: 0, jug: 0, hang: 0, bnc: 0, apex: 0, slam: 0, lie: 0, carry: 0 }); dust(x, GY, 12, 280, 0, 1.2); return; }
@@ -506,6 +508,7 @@ function spawnEnemy(k, x) {
 function updateEnemies(dt) {
   for (const e of enemies) {
     e.t += dt; e.flash -= dt; if (e.dead) { if (e.air || e.fall) { const gy = e.type === 'wisp' ? GY - 26 : GY; e.vy += 2100 * dt; e.y = Math.min(gy, e.y + e.vy * dt); e.x += e.kb * dt; if (e.vr) e.rot += e.vr * dt; if (e.slam === 2 && e.y >= gy) crater(e); } continue; } if (e.spawnT > 0) { e.spawnT -= dt; continue; }
+    if (G.agF !== G.t) { G.agF = G.t; const ei = G.enc ? G.enc.findIndex(q => q.active) : 0; G.ag = G.act ? 1 : clamp((ei + 1) / 5, .2, 1); }
     if (e.golem || e.totem) { e.carry = 0; e.air = false; e.y = GY; e.down = 0; if (e.totem) { e.kb = 0; e.stun = 0; } } if (e.crow && e.st !== 'fly' && (e.stun > 0 || e.fall || e.carry > 0)) { e.st = 'fly'; e.cd = 1.6; } if (e.witch) { e.cast = Math.max(0, e.cast - dt); e.blink = Math.max(0, e.blink - dt); e.tpc -= dt; }
     if (e.carry > 0) {
       // enganchado por la espiral ascendente: va delante de ella y un poco más arriba, sube con ella y gira con cada impacto; al acabar la espiral queda flotando
@@ -545,13 +548,13 @@ function updateEnemies(dt) {
         else if (e.state === 'swing') { if (e.t > .3) { e.state = 'rec'; e.t = 0; } }
         else if (e.t > 1.1) { e.state = 'walk'; e.t = 0; }
       }
-      else if (e.hop > 0) { e.hop -= dt; e.x -= e.face * 580 * dt; if (e.hop <= 0) { e.state = 'wind'; e.t = .64 - .08 * G.act - .34; e.lunge = 1; sfx.warn(1); } }
+      else if (e.hop > 0) { e.hop -= dt; e.x -= e.face * 580 * dt; if (e.hop <= 0) { e.state = 'wind'; e.t = windT() - .34; e.lunge = 1; sfx.warn(1); } }
       else if (e.state === 'walk' && !e.bomb && !e.shield && G.act >= 1 && e._hv !== P.hvId && G.t - (P.hvT || -9) < .12 && ad < 240 && P.state !== 'dead' && (e._hv = P.hvId, Math.random() < (G.act > 1 ? .65 : .4))) { e.hop = .26; e.face = Math.sign(dx) || 1; dust(e.x, GY, 4, 200, e.face, 1); }
-      else if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > (e.bomb ? 118 : 96)) e.x += e.face * (88 + G.act * 14) * (e.bomb ? 2.1 : e.shield ? .78 : 1) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; if (e.bomb) sfx.warn(1); } }
+      else if (e.state === 'walk') { e.face = Math.sign(dx) || 1; if (ad > (e.bomb ? 118 : 96)) e.x += e.face * (88 + G.act * 14) * (e.bomb ? 2.1 : e.shield ? .78 : 1) * (1 + .4 * (G.ag || 0)) * (ad > 250 && !e.bomb ? 1.9 : 1) * dt; else if (P.state !== 'dead') { e.state = 'wind'; e.t = 0; if (e.bomb) sfx.warn(1); } }
       else if (e.bomb && e.state === 'wind') { if (e.t > .85) explode(e); }
-      else if (e.state === 'wind') { if (e.t > .64 - .08 * G.act) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (e.lunge) { e.lunge = 0; const mv = clamp(ad - 84, 0, 240); e.x += e.face * mv; if (mv > 30) dust(e.x, GY, 6, 320, -e.face, 1.2); } if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(11 + G.act * 6, e.x, { src: e }); } }
+      else if (e.state === 'wind') { if (e.t > windT()) { e.state = 'swing'; e.t = 0; sfx.slash(1); if (e.lunge) { e.lunge = 0; const mv = clamp(ad - 84, 0, 240); e.x += e.face * mv; if (mv > 30) dust(e.x, GY, 6, 320, -e.face, 1.2); } if (Math.abs(P.x - e.x) < 132 && (Math.sign(P.x - e.x) === e.face || ad < 20) && P.y > GY - 120) hurtPlayer(11 + G.act * 6, e.x, { src: e }); } }
       else if (e.state === 'swing') { if (e.t > .18) { e.state = 'rec'; e.t = 0; } }
-      else if (e.t > .75) { e.state = 'walk'; e.t = 0; }
+      else if (e.t > .75 - .3 * (G.ag || 0)) { e.state = 'walk'; e.t = 0; }
     } else if (e.crow) {
       // cuervo: vuela alto, avisa con el ojo en rojo y cae en picado; si le paras el picado cae aturdido
       if (e.st === 'dive') { e.x += e.dvx * dt; e.y = Math.min(GY - 34, e.y + e.dvy * dt);
@@ -1060,7 +1063,10 @@ const SCN = [{ sky: ['rgba(255,214,150,0)', '#e9b46a', '#5a3418'], wood: ['#6e44
 // puente colgante sobre un barranco: el barranco, las tablas y la baranda del fondo van detrás de los personajes; la baranda de delante, por encima
 function drawBridge(back) {
   const b = G.bridge; if (!b || b.x1 < G.cam - 120 || b.x0 > G.cam + W + 120) return; const c = SCN[TH.id], L = b.x1 - b.x0, sag = x => Math.sin(clamp((x - b.x0) / L, 0, 1) * Math.PI);
-  const rope = (y0, k, lw, col) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); for (let x = b.x0 - 40; x <= b.x1 + 40; x += 16) { const y = y0 + sag(x) * k; x === b.x0 - 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); };
+  // vaivén: una onda sale de donde pisa la heroína (más fuerte si corre o cae) y el puente entero se mece despacio; bajo sus pies casi no se mueve, así no flota
+  const on = P.x > b.x0 && P.x < b.x1, mvk = G.brK = lerp(G.brK || 0, on ? clamp(Math.abs(P.vx) / 420, .12, 1) + (P.landT > 0 ? .8 : 0) : .1, .08);
+  const wv = x => { const d = Math.abs(x - P.x), edge = sag(x); return (Math.sin(d / 62 - G.t * 9) * clamp(d / 110, 0, 1) * Math.exp(-d / 520) * 5.5 * mvk + Math.sin(G.t * 1.4 + x / 300) * 1.6) * Math.min(1, edge * 3); };
+  const rope = (y0, k, lw, col, m) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); for (let x = b.x0 - 40; x <= b.x1 + 40; x += 16) { const y = y0 + sag(x) * k + wv(x) * (m || 1.6); x === b.x0 - 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); };
   const tower = (x, h, w) => { const g = ctx.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, c.wood[2]); g.addColorStop(.5, c.wood[1]); g.addColorStop(1, c.wood[2]); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, GY + 20); ctx.lineTo(x - w * .78, GY - h); ctx.lineTo(x, GY - h - 12); ctx.lineTo(x + w * .78, GY - h); ctx.lineTo(x + w, GY + 20); ctx.fill(); ctx.strokeStyle = c.rope; ctx.lineWidth = 3; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x - w * .86, GY - h + 16 + k * 5); ctx.lineTo(x + w * .86, GY - h + 13 + k * 5); ctx.stroke(); } };
   if (back) {
     // el barranco: se vuelve a ver el paisaje lejano por el hueco, con bruma al fondo y agujas de roca que suben desde abajo
@@ -1075,12 +1081,12 @@ function drawBridge(back) {
     for (const [x, d] of [[b.x0, 1], [b.x1, -1]]) { const g2 = ctx.createLinearGradient(x - d * 60, 0, x + d * 90, 0); g2.addColorStop(0, TH.fg); g2.addColorStop(1, c.wood[2]); ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(x - d * 90, GY - 8); ctx.lineTo(x + d * 14, GY - 4); ctx.lineTo(x + d * 44, GY + 22); ctx.lineTo(x + d * 30, GY + 60); ctx.lineTo(x + d * 76, GY + 96); ctx.lineTo(x + d * 52, GY + 150); ctx.lineTo(x + d * 110, H + 120); ctx.lineTo(x - d * 90, H + 120); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + d * 14, GY - 4); ctx.lineTo(x + d * 44, GY + 22); ctx.lineTo(x + d * 30, GY + 60); ctx.lineTo(x + d * 76, GY + 96); ctx.stroke(); }
     tower(b.x0 - 30, 150, 11); tower(b.x1 + 30, 150, 11); rope(GY - 142, 62, 3.6, c.rope);
-    ctx.strokeStyle = c.rope; ctx.lineWidth = 1.6; for (let x = b.x0 + 20; x < b.x1; x += 60) { ctx.beginPath(); ctx.moveTo(x, GY - 142 + sag(x) * 62); ctx.lineTo(x + 5, GY - 2 + sag(x) * 3); ctx.stroke(); }
-    rope(GY + 9, 3, 5.5, c.rope);
-    for (let x = b.x0 - 8, i = 0; x < b.x1 + 4; x += 25, i++) { const y = GY - 4 + sag(x) * 3 + (i * 7 % 3) * .6; ctx.fillStyle = c.wood[2]; ctx.fillRect(x, y + 7, 22, 6); ctx.fillStyle = c.wood[i % 3 ? 1 : 0]; ctx.fillRect(x, y, 22, 8); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, 22, 1.6); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + 6 + i % 4 * 3, y + 2, 1.2, 5); }
+    ctx.strokeStyle = c.rope; ctx.lineWidth = 1.6; for (let x = b.x0 + 20; x < b.x1; x += 60) { ctx.beginPath(); ctx.moveTo(x, GY - 142 + sag(x) * 62 + wv(x) * 1.6); ctx.lineTo(x + 5, GY - 2 + sag(x) * 3 + wv(x)); ctx.stroke(); }
+    rope(GY + 9, 3, 5.5, c.rope, 1);
+    for (let x = b.x0 - 8, i = 0; x < b.x1 + 4; x += 25, i++) { const y = GY - 4 + sag(x) * 3 + (i * 7 % 3) * .6 + wv(x + 11); ctx.fillStyle = c.wood[2]; ctx.fillRect(x, y + 7, 22, 6); ctx.fillStyle = c.wood[i % 3 ? 1 : 0]; ctx.fillRect(x, y, 22, 8); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, 22, 1.6); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + 6 + i % 4 * 3, y + 2, 1.2, 5); }
   } else {
-    rope(GY - 92, 50, 4.8, c.rope); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = b.x0 - 40; x <= b.x1 + 40; x += 16) { const y = GY - 93.6 + sag(x) * 50; x === b.x0 - 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
-    ctx.strokeStyle = c.rope; ctx.lineWidth = 2.2; for (let x = b.x0 + 50; x < b.x1; x += 60) { ctx.beginPath(); ctx.moveTo(x, GY - 92 + sag(x) * 50); ctx.lineTo(x - 5, GY + 8 + sag(x) * 3); ctx.stroke(); }
+    rope(GY - 92, 50, 4.8, c.rope); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = b.x0 - 40; x <= b.x1 + 40; x += 16) { const y = GY - 93.6 + sag(x) * 50 + wv(x) * 1.6; x === b.x0 - 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+    ctx.strokeStyle = c.rope; ctx.lineWidth = 2.2; for (let x = b.x0 + 50; x < b.x1; x += 60) { ctx.beginPath(); ctx.moveTo(x, GY - 92 + sag(x) * 50 + wv(x) * 1.6); ctx.lineTo(x - 5, GY + 8 + sag(x) * 3 + wv(x)); ctx.stroke(); }
     tower(b.x0 - 46, 112, 13); tower(b.x1 + 46, 112, 13);
   }
 }

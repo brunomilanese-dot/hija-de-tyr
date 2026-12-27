@@ -184,7 +184,7 @@ function runFoot(ph) {
 }
 /* brazo en péndulo desde el hombro: k = -1 atrás · +1 adelante; el codo (~90°) se cierra al ir adelante y se abre atrás. Devuelve la mano relativa al hombro */
 /* braceo de carrera: el codo pasa por detrás del torso en el retroceso (más abierto) y sube flexionado al frente, como al correr de verdad */
-function armSw(k, kl, amp) { const a = -.36 + .8 * amp * k, e = a + 1.25 + .38 * k + .2 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
+function armSw(k, kl, amp) { const a = -.85 + .7 * amp * k, e = a + 1.45 + .25 * k + .15 * kl; return [16 * Math.sin(a) + 14.5 * Math.sin(e), 16 * Math.cos(a) + 14.5 * Math.cos(e)]; }
 /* tronco: cae hacia delante desde el tobillo (más al arrancar), cede en cada apoyo y se recupera con retraso de pelvis a cabeza; hombros contra caderas.
    Pequeñas variaciones lentas que no se repiten: ningún paso es igual al anterior */
 function runBody(p) {

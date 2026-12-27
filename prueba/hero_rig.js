@@ -189,7 +189,7 @@ function armSw(k, kl, amp) { const a = -.12 + .66 * amp * k, e = a + 1.5 + .3 * 
 function runBody(p) {
   const ph = p.runT * 13 / TAU, t = p.time, wv = (l, n) => Math.cos((ph - l) * n * TAU), v1 = Math.sin(t * 1.31) * .6 + Math.sin(t * 2.17 + 1) * .4, v2 = Math.sin(t * 1.73 + 2) * .6 + Math.sin(t * .83) * .4, go = 1 - sst(.05, .55, p.st_t);
   const n = runFoot(ph), f = runFoot(ph + .5); n[1] *= 1 + .07 * v1; f[1] *= 1 - .07 * v2;
-  return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .47 + .13 * go + .03 * wv(.27, 2) + .016 * v1, bd: .1 + .05 * wv(.31, 2), nk: -.33 - .08 * go - .05 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
+  return { ph, c1: wv(.05, 1), c2: wv(.1, 1), b: wv(.19, 2), v1, v2, n, f, o: { hx: 1.1 * wv(.44, 2) * .6, hy: runHy(ph), ln: .47 + .13 * go + .03 * wv(.27, 2) + .016 * v1, bd: .1 + .05 * wv(.31, 2), nk: -.1 - .05 * go - .06 * wv(.35, 2) + .022 * v2, sq: 1 - .01 * wv(.19, 2), ap: 0 } };
 }
 function spRunH(p) {
   const { ph, c1, c2, b, v1, v2, n, f, o } = runBody(p), h = armSw(c1, c2, 1 + .08 * v1);

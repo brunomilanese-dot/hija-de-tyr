@@ -790,7 +790,7 @@ function toBless(next) { const pool = BLESS.slice().sort(() => Math.random() - .
    Acto I -> II: el bosque acaba en un risco sobre un barranco de bruma; hay que saltar (salto de fe) y se cae hasta el acto II.
    Acto II -> III: un grifo espera posado en una peña; al llegar a él lo monta, despega y la lleva sobre las nubes hasta la montaña.
    G.exit = salida abierta { k: acto, x: borde del risco o peña }; G.trip = viaje en curso ('fall' cae, 'up' despega, 'in' llega); G.grif = el grifo. */
-const SEAT = 8, VOID_D = 4200, MISTC = '244,236,222', CVC = [[[64, 20, 30], [236, 142, 86]], [[8, 14, 40], [74, 104, 156]]];
+const SEAT = 8, VOID_D = 6400, MISTC = '244,236,222', CVC = [[[64, 20, 30], [236, 142, 86]], [[8, 14, 40], [74, 104, 156]]];
 function overVoid() { const ex = G.exit; return !!ex && ex.k === 0 && P.x > ex.x + 8; }
 function openExit(k) {
   boss = null; G.lock = null; haz = []; projs = []; const x = G.bx0 + G.AW + (k ? 760 : 940); G.exit = { k, x, t: 0 }; G.L = x + W * (k ? .5 : .56); G.trip = null; G.camY = 0; G.cover = 0; G.tint = 0;
@@ -798,8 +798,8 @@ function openExit(k) {
 }
 function arrive(how) {
   G.fade = { c: '8,5,10', a: 1, v: 1.5 };
-  if (how === 'fall') { Object.assign(P, { x: 340, y: -230, vx: 70, vy: 520, onG: false }); pset('fall'); G.arr = 1; }
-  else { G.trip = { k: 'in', t: 0 }; G.grif = { x: -260, y: GY - 440, flap: .8, face: 1, t: 0 }; G.cover = 1; G.tint = 1; Object.assign(P, { x: -270, y: GY - 590 + SEAT, onG: false }); pset('idle'); }
+  if (how === 'fall') { Object.assign(P, { x: 300, y: -1100, vx: 60, vy: 430, onG: false }); pset('fall'); G.arr = 1; G.fade.v = .7; }
+  else { G.trip = { k: 'in', t: 0 }; G.grif = { x: -260, y: GY - 470, flap: .8, face: 1, t: 0 }; G.cover = 1; G.tint = 1; Object.assign(P, { x: -270, y: GY - 590 + SEAT, onG: false }); pset('idle'); }
   G.cam = 0; initChains();
 }
 // pose y cadenas (capa, bufanda, trenza) mientras el juego la mueve a ella (montada en el grifo)
@@ -814,14 +814,14 @@ function tripRide(dt) {
     if (t < .5) { const m = e(t / .5); P.x = lerp(T.x0, g.x - 10, m); P.y = lerp(T.y0, g.y - 150 + SEAT, m) - Math.sin(Math.PI * m) * 64; } else sit();
     if (!T.g1 && t > 1.1) { T.g1 = 1; dust(g.x - 60, GY, 12, 420, -1, 1.6); dust(g.x + 80, GY, 8, 380, 1, 1.4); leaves(g.x, GY - 60, 26, 460, 1); sfx.dash(); G.shake = Math.max(G.shake, 4); }
     T.w = (T.w || 0) - dt; if (g.flap > .5 && T.w <= 0) { T.w = TAU / 7; sfx.dash(); }
-    G.cover = e((t - 2.5) / 1.7); G.tint = .5 * e((t - 3) / 1.7);
+    g.y -= 130 * e((t - 3.2) / 5); G.cover = e((t - 7) / 2.4); G.tint = .5 * e((t - 5) / 3.6);   // vuelo largo: sigue subiendo sobre el paisaje antes de entrar en las nubes
     // dentro de las nubes: la historia del acto III y, al volver, el descenso sobre la montaña
-    if (t > 4.9) { G.exit = null; G.trip = null; G.grif = null; G.cover = 0; P.inv = 0; G.fade = { c: CVC[0][1].map((v, i) => Math.round(lerp(v, CVC[1][1][i], .5))).join(','), a: 1, v: .7 }; showStory(STORY.act[2], () => startAct(2, false, 'griff'), 2, 'ACTO III'); return; }
+    if (t > 9.8) { G.exit = null; G.trip = null; G.grif = null; G.cover = 0; P.inv = 0; G.fade = { c: CVC[0][1].map((v, i) => Math.round(lerp(v, CVC[1][1][i], .5))).join(','), a: 1, v: .7 }; showStory(STORY.act[2], () => startAct(2, false, 'griff'), 2, 'ACTO III'); return; }
   } else {
-    const LX = 430, T1 = 2.7;
-    if (t < T1) { const s = t / T1, m = 1 - (1 - s) * (1 - s); g.x = lerp(-260, LX, m); g.y = lerp(GY - 440, GY, e(s)) - Math.sin(g.t * 7) * 8 * (1 - s); g.flap = lerp(.7, 1, e((s - .55) / .4)); }
+    const LX = 430, T1 = 4.6;
+    if (t < T1) { const s = t / T1, m = 1 - (1 - s) * (1 - s); g.x = lerp(-260, LX, m); g.y = lerp(GY - 470, GY, e(s)) - Math.sin(g.t * 7) * 8 * (1 - s); g.flap = lerp(.7, 1, e((s - .55) / .4)); }
     else { if (!T.g1) { T.g1 = 1; sfx.thud(); G.shake = Math.max(G.shake, 7); dust(LX - 70, GY, 12, 420, -1, 1.7); dust(LX + 90, GY, 12, 420, 1, 1.7); leaves(LX, GY, 16, 380, 1); } g.x = LX; g.y = GY + 9 * Math.sin(Math.PI * clamp((t - T1) / .45, 0, 1)); g.flap = 1 - e((t - T1) / .7); }
-    G.cover = 1 - e(t / 1.6); G.tint = 1;
+    G.cover = 1 - e(t / 2.8); G.tint = 1;
     if (t < T1 + .75) sit(); else { const m = e((t - T1 - .75) / .5); if (P.state !== 'jump') { pset('jump'); sfx.jump(); } P.x = lerp(g.x - 10, LX + 160, m); P.y = lerp(g.y - 150 + SEAT, GY, m) - Math.sin(Math.PI * m) * 46;
       if (m >= 1) { Object.assign(P, { y: GY, onG: true, inv: 0, landT: .14, jumps: 0 }); pset('idle'); dust(P.x, GY, 6, 200, 0, 1); G.trip = null; G.cover = 0; g.leave = 0; } }
   }
@@ -838,11 +838,11 @@ function stepExit(dt, rdt) {
   if (ex.k === 0) {
     const T = G.trip;
     if (!T) { if (overVoid() && P.y > GY + 4) { G.trip = { k: 'fall', t: 0, w: 0, fog: 0 }; setMusic('off'); P.inv = 9; } }
-    else { T.t += rdt; P.inv = 9; P.x = Math.max(P.x, ex.x + 36); P.vy = Math.min(P.vy, 960); const d = P.y - GY;
+    else { T.t += rdt; P.inv = 9; P.x = Math.max(P.x, ex.x + 36); P.vy = Math.min(P.vy, 640); const d = P.y - GY;
       G.camY += (Math.max(0, P.y - 290) - G.camY) * (1 - Math.exp(-rdt * 5.5 * e(T.t / .6))); G.camY = Math.max(G.camY, P.y - 610);   // nunca se sale por abajo del cuadro
-      T.w -= rdt; if (T.w <= 0) { T.w = .4; sfx.dash(); } T.fog = e((d - 1000) / 1500);
+      T.w -= rdt; if (T.w <= 0) { T.w = .4; sfx.dash(); } T.fog = e((d - 2600) / 2000);
       // ya dentro de la bruma: la historia del acto II y, al volver, la caída sobre la colina
-      if (d > 2600) { G.exit = null; G.trip = null; G.camY = 0; P.inv = 0; G.fade = { c: MISTC, a: 1, v: .7 }; showStory(STORY.act[1], () => startAct(1, false, 'fall'), 1, 'ACTO II'); } }
+      if (d > 4700) { G.exit = null; G.trip = null; G.camY = 0; P.inv = 0; G.fade = { c: MISTC, a: 1, v: .7 }; showStory(STORY.act[1], () => startAct(1, false, 'fall'), 1, 'ACTO II'); } }
   } else if (!G.trip) {
     if (P.x > ex.x - 205 && P.onG && P.state !== 'dead') { G.trip = { k: 'up', t: 0, x0: P.x, y0: P.y }; G.L = 1e7; pset('jump'); sfx.jump(); P.trail = []; P.trail2 = []; }
     else if (P.x > ex.x - 160) { P.x = ex.x - 160; P.vx = Math.min(P.vx, 0); }

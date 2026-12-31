@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Pedidos en vivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Shrikhand&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#35091c;color:#fff1dc;color-scheme:dark;font:18px/1.4 Figtree,system-ui,sans-serif}
+header{position:sticky;top:0;background:#ffe9c2;color:#35091c;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}
+h1{font:400 30px/1.05 Shrikhand,Georgia,serif;margin:0}button{font:inherit;cursor:pointer;border:0;border-radius:24px;min-height:48px;padding:0 20px;font-weight:800}
+#son{background:#35091c;color:#ffe9c2;font-size:16px}main{max-width:720px;margin:auto;padding:16px}
+#total{margin:0 0 14px;font-weight:600;color:#ffe08a}#total:empty{display:none}
+article{background:#a3182f;border-radius:18px;padding:16px;margin-bottom:12px}article h2{margin:0;font-size:24px}article small{font-size:15px;color:#ffd0d0}
+ul{list-style:none;margin:10px 0 14px;padding:0;font-size:22px}li b{color:#ffe08a}article button{width:100%;background:#ffe9c2;color:#35091c}
+.h{background:#4c1a2e}.h ul{font-size:17px;margin:4px 0 8px}.h h2{font-size:18px}.h button{background:none;color:#ffe9c2;border:1px solid #ffe9c288;min-height:44px}
+h3{margin:26px 0 10px}#est{font-size:15px;color:#e9c5b5}
+</style></head><body>
+<header><h1>Pedidos</h1><button id="son" type="button">Activar sonido</button></header>
+<main><p id="est" role="status">Conectando…</p><p id="total"></p><div id="pend"></div><div id="hechos"></div></main>
+<script>
+// Habla con la app de Google sin cookies: funciona aunque el celular tenga varias cuentas.
+{
+const API = 'https://script.google.com/macros/s/AKfycbwjYrGMebYMUzo3q7S4LFrto-RtFAC3b7jZwIlbsU8qB3kmDRjl-f_vx8OY3ZumEXkr/exec';
+const mk = (ok, ko) => new Proxy({}, {get: (_, n) => n === 'withSuccessHandler' ? f => mk(f, ko) : n === 'withFailureHandler' ? f => mk(ok, f) : (...a) => {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+  fetch(API, {method: 'POST', body: JSON.stringify({f: n, a}), credentials: 'omit', signal: c.signal})
+    .then(r => r.json()).then(r => { if (!r.ok) throw new Error('No'); return r.v; }).finally(() => clearTimeout(t))
+    .then(v => ok && ok(v), e => ko && ko(e));
+}});
+window.google = {script: {run: mk()}};
+}
+</script>
+<script>
+{
+let K = location.hash.slice(1);
+try { if (K) localStorage.setItem('clavePanel', K); else K = localStorage.getItem('clavePanel') || ''; } catch {}
+const $ = i => document.getElementById(i);
+let vistos = null, audio = null, firma = '', turno = 0;
+const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
+function pip() {
+  if (!audio) return;
+  [0, .2, .4].forEach(d => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g).connect(audio.destination); o.start(audio.currentTime + d); o.stop(audio.currentTime + d + .12); });
+}
+$('son').onclick = () => { audio = audio || new AudioContext(); audio.resume(); $('son').textContent = 'Sonido activo'; pip(); };
+function ficha(p) {
+  const a = el('article', null, p.listo ? 'h' : ''), u = el('ul'), b = el('button', p.listo ? 'Volver a pendientes' : 'Listo');
+  for (const [n, t] of p.items) { const l = el('li'); l.append(el('b', n + ' '), t); u.append(l); }
+  b.onclick = () => { b.disabled = true; const t = ++turno; google.script.run.withSuccessHandler(l => { if (t === turno) pintar(l); }).withFailureHandler(() => { b.disabled = false; $('est').textContent = 'No se guardó. Prueba otra vez.'; }).marcar(K, p.id, !p.listo); };
+  a.append(el('h2', p.nombre), el('small', new Date(p.hora).toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit'})), u, b);
+  return a;
+}
+function pintar(l) {
+  const pend = l.filter(p => !p.listo), hechos = l.filter(p => p.listo).sort((a, b) => b.listo - a.listo);
+  if (vistos && pend.some(p => !vistos.has(p.id))) pip();
+  vistos = new Set(l.map(p => p.id));
+  $('est').textContent = pend.length ? (pend.length === 1 ? '1 pedido pendiente' : pend.length + ' pedidos pendientes') : 'Sin pedidos pendientes. Aparecen aquí solos.';
+  const f = JSON.stringify(l); if (f === firma) return; firma = f;
+  const s = {}; for (const p of pend) for (const [n, t] of p.items) s[t] = (s[t] || 0) + n;
+  $('total').textContent = Object.keys(s).length ? 'Por preparar: ' + Object.entries(s).map(([t, n]) => n + ' ' + t).join(', ') : '';
+  $('pend').replaceChildren(...pend.map(ficha));
+  $('hechos').replaceChildren(...(hechos.length ? [el('h3', 'Entregados'), ...hechos.map(ficha)] : []));
+}
+function leer() {
+  const t = ++turno, sigue = () => setTimeout(leer, document.hidden ? 15000 : 4000);
+  google.script.run.withSuccessHandler(l => { if (t === turno) pintar(l); sigue(); })
+    .withFailureHandler(() => { $('est').textContent = 'Sin conexión. Reintentando…'; sigue(); }).ver(K);
+}
+if (K) leer(); else $('est').textContent = 'Falta la clave. Abre el link completo del panel.';
+}
+</script></body></html>
